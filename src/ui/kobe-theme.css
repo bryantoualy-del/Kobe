@@ -8,7 +8,7 @@ body {
   background: var(--kobe-grain), radial-gradient(ellipse at 53% 86%, #301913, #100e11 66%);
 }
 
-.app :is(.turn-header, .compact-header, .turn-strip, .turn-lane, .ardent-combo,
+.app :where(.turn-header, .compact-header, .turn-strip, .turn-lane, .ardent-combo,
 .grimoire-list, .grimoire-detail, .kharvek-panel, .panel, #rpgGroupView > .card, .turn-dock) {
   position: relative;
   border: 1px solid var(--kobe-edge);
@@ -287,4 +287,694 @@ body {
 .ardent-combo h2 .catalog-icon {
   width: 27px;
   height: 27px;
+}
+
+/* Le Tambour Ardent — copper tooling, embroidered silk and inset hide. */
+body {
+  --premium-hide: url("./premium/leather.webp");
+  --premium-frieze: url("./premium/taiko-frieze.webp");
+  --premium-silk: url("./premium/embroidered-silk.webp");
+  --premium-drum: url("./premium/taiko-drum.webp");
+  --premium-lining: linear-gradient(135deg,#151419da,#151419a8 48%,#24171be8), var(--premium-hide);
+  --premium-inlay: inset 0 0 0 2px #130d0e, inset 0 0 0 3px #71442e, inset 0 0 20px #0905079c, 0 4px 12px #0805099c;
+  background: radial-gradient(ellipse at 45% 0,#331b1ac9,#151419f2 68%),var(--premium-hide),#151419;
+}
+
+.app :where(.turn-header,.compact-header,.turn-lane,.ardent-combo,.panel,.grimoire-list,.grimoire-detail,
+         #rpgGroupView > .card,#sessionDesk,#inventoryDesk),
+:is(dialog,[role=dialog],#ribbon,.companion-result-card) {
+  border-color:#a56846;
+  background:var(--premium-lining);
+  box-shadow:var(--premium-inlay);
+}
+
+.app .turn-header {
+  background:
+    linear-gradient(90deg,#16101769 5%,#19101880 26%,#151419 58%),
+    var(--premium-frieze) left top/65% auto no-repeat,#151419;
+}
+
+
+.identity-title {
+  display:block;
+  color:#ffd89a;
+  font:700 10px/1.35 var(--kobe-serif);
+  letter-spacing:.17em;
+  margin-top:3px;
+  text-transform:uppercase;
+}
+
+.app .turn-vitals { font-variant-numeric:tabular-nums }
+.app .turn-vitals :is(.turn-value,.turn-metric) { background:#171116ed }
+
+.app #cc-turnbar-standard,.app nav.turn-dock {
+  background:linear-gradient(180deg,#49262391,#171217e8 43%),var(--premium-hide);
+  box-shadow:var(--premium-inlay);
+}
+
+.app[data-majesty=true] :is(.turn-header,.compact-header) {
+  border-color:#ffdc92;
+  box-shadow:inset 0 0 28px #e5b96360,0 0 12px #e5b96350;
+}
+
+.combat-resources {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) repeat(2,minmax(0,1fr));
+  gap:5px;
+  padding:5px 7px;
+  margin-bottom:8px;
+  border:1px solid #a06542;
+  border-radius:10px;
+  background:linear-gradient(110deg,#21161af5,#3d2324e8 56%,#181217f2),var(--premium-hide);
+  box-shadow:var(--premium-inlay);
+}
+
+.combat-resources :is(.bardic-resource > span,.cry-resource,button) {
+  display:flex;
+  gap:5px;
+  align-items:center;
+  justify-content:center;
+  color:#f0e5ce;
+  font-size:clamp(11px,1.04vw,14px);
+  text-align:center;
+}
+
+.combat-resources button {
+  min-height:44px;
+  border-color:#a36844;
+  background:linear-gradient(170deg,#573123,#20141a);
+  padding:4px;
+}
+
+.combat-resources .cry-resource {
+  border:1px solid #80483e;
+  border-radius:8px;
+  background:#351b21;
+}
+
+.combat-resources b {color:#ffdc98;white-space:nowrap;font-variant-numeric:tabular-nums}
+.combat-resources .catalog-icon {width:20px;height:20px;flex:none}
+.bardic-seals {display:flex;justify-content:center;gap:5px;margin:3px 0 1px}
+.bardic-seal {
+  display:grid;
+  place-items:center;
+  width:clamp(22px,2.35vw,30px);
+  aspect-ratio:1;
+  border:1px solid #ffce81;
+  border-radius:50%;
+  background:#54251c url("./premium/music-seals.webp") calc(var(--seal-index, 0) * 25%) center/500% 100% no-repeat;
+  box-shadow:inset 0 0 0 2px #723420,0 0 7px #f491426e;
+}
+.bardic-seal[data-lit=false] {
+  border-color:#866d60;
+  box-shadow:inset 0 0 0 2px #33232a;
+  filter:grayscale(.85) brightness(.48);
+}
+
+.app .turn-lane {
+  background:linear-gradient(145deg,#161016df,#201217d9),var(--premium-hide);
+}
+.app [data-turn-lane=bonusAvailable] {
+  background:linear-gradient(#24131bd9 25%,#23131bf7 62%),var(--premium-silk) top center/100% auto no-repeat,#25171d;
+}
+.turn-lane header {border-bottom:1px solid #88573d;padding:0 3px 5px}
+.app .turn-command {
+  border-radius:8px;
+  background:linear-gradient(120deg,#312121,#191319);
+}
+.app .turn-command.tone-music:not(:disabled) {
+  background:linear-gradient(120deg,#50232a,#2d1b20 73%);
+}
+.app .turn-command:disabled {opacity:.78}
+.app .ardent-combo {
+  background:linear-gradient(#2d1621ed 42%,#2b141ac9 73%,#1b1319ed),
+    var(--premium-drum) center bottom/100% auto no-repeat,#25151a;
+}
+.app .ardent-combo h2 {color:#ffda97}
+.app .combo-next:not(:disabled) {background:linear-gradient(#84452e,#5f2821)}
+.app .grimoire > h2 {
+  font-size:clamp(26px,3.2vw,42px);
+  padding-left:12px;
+  background:linear-gradient(90deg,#19131ad9 15%,#21141baa 59%,#151419ed),
+    var(--premium-silk) right 31%/min(65%,780px) auto no-repeat;
+  border-bottom:1px solid #a56846;
+}
+.app .grimoire-detail {
+  background:linear-gradient(110deg,#21161aea,#23171bea),var(--premium-hide);
+}
+.app .grimoire-list {border-right:3px double #996145}
+.app .grimoire-row.selected {background:linear-gradient(110deg,#643129,#321923)}
+#kharvek {
+  background:linear-gradient(115deg,#2d1719d9,#161216f0),var(--premium-hide);
+}
+#kharvek .kharvek-art {
+  padding:22px 10px 15px;
+  border:1px solid #ad714a;
+  border-radius:12px;
+  box-shadow:var(--premium-inlay);
+  background:linear-gradient(180deg,#1c1016af,#2c1318b9 53%,#180d14f0),
+    url("./premium/dragon-copper.webp") center top/cover no-repeat,#2f171a;
+}
+#kharvek .charge-marks {justify-content:center;flex-wrap:wrap}
+#kharvek .charge-mark {min-width:44px;min-height:44px}
+#kharvek .power-list button {background:linear-gradient(110deg,#4a2428dd,#21141c),var(--premium-hide)}
+.app :is(.panel,#sessionDesk,#inventoryDesk,#rpgGroupView) :is(h2,h3) {color:#f0d3a5}
+.app :is(.panel,#sessionDesk,#inventoryDesk,#rpgGroupView) .card {
+  border-color:#80533e;
+  background:linear-gradient(135deg,#2c1d20e0,#181318e8),var(--premium-hide);
+}
+
+@media (min-width:960px) and (orientation:landscape) {
+  .app .turn-command {grid-template-columns:clamp(42px,4vw,56px) minmax(0,1fr) auto}
+  .app .turn-command small {font-size:12px}
+  .app .combo-steps {grid-template-columns:1fr 1fr;grid-auto-rows:auto;flex:0}
+  .app .combo-steps li {flex-wrap:wrap;gap:5px}
+  .app .ardent-combo {justify-content:space-between}
+  .app .turn-shortcuts {margin-top:7px}
+}
+@media (max-width:520px) {
+  .combat-resources {grid-template-columns:1fr 1fr}
+  .bardic-resource {grid-column:1/-1}
+  .combat-resources :is(.bardic-resource > span,.cry-resource,button) {font-size:12px}
+}
+
+.bardic-seal:nth-child(2) {--seal-index:1}
+.bardic-seal:nth-child(3) {--seal-index:2}
+.bardic-seal:nth-child(4) {--seal-index:3}
+.bardic-seal:nth-child(5) {--seal-index:4}
+#companion-result-focus,.crf-figure {border-color:#a56846}
+
+@media (min-width:960px) and (orientation:landscape) {
+  #companion-result-focus {pointer-events:none}
+  #companion-result-focus :is(button,a),#companion-result-focus:focus-within {pointer-events:auto}
+}
+
+/* Materials and silhouettes from the approved landscape concepts. */
+body {
+  --taiko-wood: url("./premium/taiko-wood.webp");
+  --oxblood: url("./premium/oxblood.webp");
+  --paper: url("./premium/parchment.webp");
+  --velvet: url("./premium/velvet.webp");
+  --book-hide: url("./premium/book-hide.webp");
+  --copper-frame: 1px solid #936444;
+  --leather-seam: inset 0 0 0 2px #180f10, inset 0 0 0 3px #87503c, inset 0 0 18px #180e11cc;
+}
+
+.app .turn-header {
+  background:linear-gradient(90deg,#21141240,#22141580 32%,#151419 72%),
+    var(--taiko-wood) 15% center/310px auto repeat-x;
+  box-shadow:var(--leather-seam),0 3px 12px #070506aa;
+}
+.app .turn-identity h1 {color:#f0e5ce;text-shadow:0 2px 4px #130b09}
+.app .turn-dock {border-top:2px solid #ad7952}
+.app .combat-resources {
+  background:linear-gradient(90deg,#24161970,#27181dd9),var(--taiko-wood) left center/280px auto repeat;
+}
+.app .turn-command {
+  border-radius:7px;
+  box-shadow:var(--leather-seam);
+}
+.app [data-turn-lane=bonusAvailable] {
+  background:linear-gradient(#24101675,#190f15d9),var(--premium-silk) top center/100% auto no-repeat,var(--oxblood);
+}
+.app .turn-command.tone-music:not(:disabled) {
+  background:linear-gradient(125deg,#611d2a38,#28131be0),var(--oxblood);
+}
+.app .ardent-combo {
+  background:var(--premium-lining);
+}
+.app .ardent-combo h2 {
+  min-height:58px;
+  padding:0 32% 4px 0;
+  background:linear-gradient(90deg,#27182000 56%,#27182044),url("./premium/ardent-inlay.webp") right top/34% auto no-repeat;
+  border-bottom:1px solid #765037;
+}
+.app .ardent-combo .combo-steps {flex:0}
+.app .ardent-combo .combo-rules {margin-top:5px}
+
+#kharvek .kharvek-art {
+  align-self:stretch;
+  min-height:315px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  background:linear-gradient(180deg,#140c12a6,#1e111541 57%,#110b10dd),
+    url("./premium/dragon-copper.webp") center/cover no-repeat,#261419;
+}
+#kharvek .charge-marks {margin-top:auto;padding-top:20px}
+#kharvek .charge-mark.lit {
+  background:linear-gradient(#5d3629,#2e1c1a);
+  color:#ffdfa1;
+  border-color:#ad754a;
+  box-shadow:inset 0 0 0 2px #2b1815;
+}
+#kharvek .charge-mark[aria-pressed=true] {outline:2px solid #e5b963;outline-offset:1px}
+#kharvek .power-list button {
+  background:linear-gradient(115deg,#601f2b35,#211219e5),var(--oxblood);
+  box-shadow:var(--leather-seam);
+}
+
+.app .grimoire-grid {
+  gap:0;
+  padding:6px;
+  border:var(--copper-frame);
+  border-radius:17px 14px 14px 17px;
+  background:linear-gradient(#2e1a21c0,#160d12dc),var(--oxblood);
+  box-shadow:inset 0 0 0 2px #1c0e10,inset 0 0 0 4px #a05c3c,0 5px 15px #090509b0;
+}
+.app :is(.grimoire-list,.grimoire-detail) {
+  background:linear-gradient(135deg,#39222b60,#24171ee5),var(--book-hide);
+  border:1px solid #a87753;
+  border-bottom:4px double #c29b68;
+  box-shadow:inset 0 0 0 2px #22141a,inset 0 0 0 4px #805237;
+}
+.app .grimoire-list {border-radius:12px 3px 3px 9px}
+.app .grimoire-detail {border-radius:3px 12px 9px 3px}
+.app .grimoire-row:not(.selected) {
+  border-color:transparent transparent #82563f;
+  border-radius:0;
+  background:#20151ba0;
+}
+.app .grimoire-row.selected {background:linear-gradient(105deg,#56212be0,#2d141bed),var(--oxblood)}
+.app .grimoire-detail a {color:#f1c77f}
+
+.app #v3-root .v3-card {
+  background:linear-gradient(125deg,#211820cc,#191418f5),var(--premium-hide);
+  border:var(--copper-frame);
+  box-shadow:var(--leather-seam);
+}
+.app #v3-root h3 {
+  color:#f0d6a5;
+  font-family:var(--kobe-serif);
+  background:linear-gradient(90deg,#632731ba,transparent);
+  border-bottom:1px solid #ad7952;
+  padding:7px 9px;
+}
+.app #v3-root .v3-roll-grid {column-gap:13px;row-gap:0}
+.app #v3-root [data-roll] {
+  min-height:44px;
+  border:0;
+  border-bottom:1px solid #77523e;
+  border-radius:0;
+  background:#1d151a;
+  color:#f0e5ce;
+}
+.app #v3-root :is([data-roll-pane],[data-roll-mode])[aria-pressed=true] {
+  background:linear-gradient(120deg,#712e3a40,#351720b8),var(--oxblood);
+  color:#ffe0ac;
+}
+
+.app #sessionDesk {
+  background:linear-gradient(115deg,#3d151f60,#231219e0),var(--oxblood);
+  border:var(--copper-frame);
+  box-shadow:var(--leather-seam);
+  border-radius:14px;
+}
+.app #sessionDesk .session-desk {
+  padding:12px;
+  border-radius:8px;
+  background:linear-gradient(#ead8b69c,#dbbf9270),var(--paper);
+  box-shadow:inset 0 0 0 1px #915f37,inset 0 0 15px #6c3c2838;
+  color:#332016;
+}
+.app #sessionDesk .session-desk :is(.session-head,.capture-card,.session-timeline,.session-notes) {
+  background:#edd3a757;
+  border-color:#936444;
+  color:#332016;
+}
+.app #sessionDesk .session-desk :is(.session-head,.capture-card,.session-timeline,.session-notes)
+:is(h3,b,small,span,#sessionTitle,#entryList,#sessionSaveState) {color:#3e2718}
+.app #sessionDesk :is(#sessionNotes,#entrySearch) {
+  color:#332016;
+  background:#f5e2ba99;
+  border-color:#926747;
+}
+.app #sessionDesk :is(#sessionNotes,#entrySearch)::placeholder {color:#674637}
+.app #sessionDesk :is(.session-timeline,.session-head) :is(button,select) {color:#f0e5ce}
+.app #sessionDesk .session-desk :is(.people-card,.session-export,.session-preview,.session-archives,.social-shortcuts) {
+  background:linear-gradient(#321c25c0,#23161fed),var(--oxblood);
+  color:#f0e5ce;
+}
+
+.app #rpgGroupView > .card {
+  background:linear-gradient(120deg,#1f171cca,#161217ed),var(--premium-hide);
+  box-shadow:var(--leather-seam);
+}
+.app #rpgGroupView .rpg-local {
+  background:linear-gradient(90deg,#531c2e5e,#24141bed),var(--oxblood);
+  border:var(--copper-frame);
+  padding:8px 12px;
+}
+.app #inventoryDesk {
+  min-height:clamp(235px,49dvh,480px);
+  background:linear-gradient(145deg,#370f1c40,#24121bc9),var(--velvet);
+  border:var(--copper-frame);
+  outline:1px dashed #b17455;
+  outline-offset:-5px;
+  box-shadow:var(--leather-seam);
+  padding:15px;
+}
+.app #inventoryDesk > summary {
+  color:#f0e5ce;
+  font:700 clamp(18px,2vw,23px)/1.3 var(--kobe-serif);
+}
+
+@media (min-width:960px) and (min-height:740px) and (orientation:landscape) {
+  .app .ardent-combo {justify-content:space-between}
+  .app .ardent-combo h2 {min-height:90px}
+}
+@media (max-width:720px) {
+  .app .grimoire-grid {gap:5px}
+  #kharvek .kharvek-art {min-height:245px}
+  .app #sessionDesk .session-desk {padding:7px}
+}
+
+.app .turn-identity {
+  background:linear-gradient(90deg,#160e1328,#2918148a 70%,#1a1319),var(--taiko-wood) center/290px auto;
+  border-radius:7px;
+}
+.app .ardent-combo h2 {
+  background:linear-gradient(90deg,#191216 57%,#19121622 82%),
+    url("./premium/ardent-inlay.webp") right center/35% auto no-repeat;
+}
+.grimoire-level-tabs {display:none}
+@media (min-width:960px) {
+  .app .grimoire-grid {grid-template-columns:53px minmax(0,1.18fr) minmax(0,1fr)}
+  .grimoire-level-tabs {
+    display:grid;
+    align-content:start;
+    gap:3px;
+    padding:8px 3px 8px 0;
+  }
+  .grimoire-level-tabs button {
+    min-height:44px;
+    padding:3px 1px;
+    border:var(--copper-frame);
+    border-radius:8px 1px 1px 8px;
+    background:linear-gradient(#3e291e,#211718);
+    color:#f0d6a5;
+    font-weight:700;
+  }
+  .grimoire-level-tabs button[aria-pressed=true] {
+    background:linear-gradient(#732d37b0,#491c27),var(--oxblood);
+    color:#ffe1a4;
+  }
+}
+.app #sessionDesk .session-desk .session-side {background:transparent}
+.app #sessionDesk .session-desk :is(.entry-empty,#sessionCount) {color:#614633}
+
+/* Reuse the material details and bookwork from the validated mockups. */
+body {
+  --mock-copper: url("./premium/frame-copper.webp");
+  --mock-book: url("./premium/frame-book.webp");
+  --mock-journal: url("./premium/frame-journal.webp");
+  --mock-case: url("./premium/frame-case.webp");
+  --mock-title-font: Georgia, "Times New Roman", serif;
+  --mock-dark: linear-gradient(140deg,#19141899,#110e12cb),var(--premium-hide);
+}
+.app :where(.turn-header,.turn-lane,.ardent-combo,.combat-resources,#kharvek,.grimoire-grid,
+         #sessionDesk,#inventoryDesk,#rpgGroupView > .card,#v3-root .v3-card) {
+  position:relative;
+  isolation:isolate;
+}
+.app :where(.turn-header,.turn-lane,.ardent-combo,.combat-resources,#kharvek,.grimoire-grid,
+         #sessionDesk,#inventoryDesk,#rpgGroupView > .card,#v3-root .v3-card)::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:0;
+  pointer-events:none;
+  border:13px solid transparent;
+  border-image:var(--mock-copper) 32 stretch;
+}
+.app :is(.turn-header,.turn-lane,.ardent-combo)::before {content:none}
+.app :is(.turn-header,.turn-lane,.ardent-combo,#kharvek,#sessionDesk,#inventoryDesk) {
+  border-radius:8px;
+}
+.app :is(.turn-command strong,.power-copy strong,.grimoire-select,.session-head input,
+         #v3-root [data-roll],#inventoryDesk summary,.combo-next,.combo-steps,.turn-strip,
+         .combat-resources b,.turn-value,.turn-metric,.turn-conditions) {
+  font-family:var(--mock-title-font);
+}
+.app :is(.turn-command strong,.power-copy strong,#v3-root [data-roll] > span) {
+  font-size:clamp(15px,1.65vw,22px);
+  line-height:1.12;
+}
+.app .turn-header {
+  background:linear-gradient(90deg,#190e0e6b,#2415149c 27%,#171316ee 55%,#141114),
+    url("./premium/carved-walnut.webp") 17% center/auto 125% repeat-x;
+}
+.app .turn-identity {
+  background:transparent;
+  padding-left:4px;
+}
+.app .turn-identity h1 {font-size:clamp(23px,3.1vw,39px)}
+.app .turn-strip {
+  box-shadow:inset 0 0 0 2px #20120f,inset 0 0 0 3px #825035;
+}
+.app nav.turn-dock {
+  background:linear-gradient(125deg,#481b2090,#2e141ce6),var(--oxblood);
+  box-shadow:inset 0 0 0 2px #1c1013, inset 0 0 0 3px #9a6241;
+}
+.app nav.turn-dock :is(.tab,.turn-rpg,.turn-local,.turn-finish) {
+  font-family:var(--mock-title-font);
+}
+.app .combat-resources {padding-inline:12px}
+.app .turn-lane {background:var(--mock-dark)}
+.app .turn-lane[data-turn-lane=bonusAvailable] {
+  background:linear-gradient(145deg,#201013d0,#4a2026ce),var(--oxblood);
+}
+.app .turn-command {border-radius:5px}
+.app .turn-command.tone-music:not(:disabled) {
+  background:linear-gradient(112deg,#7d26394a,#35121bd0),var(--oxblood);
+}
+.app .turn-command.tone-fire:not(:disabled) {
+  background:linear-gradient(110deg,#54242ae0,#2c1519ec),var(--oxblood);
+}
+.app .turn-command.tone-heal:not(:disabled) {
+  background:linear-gradient(110deg,#2b4337a6,#15251de8),var(--premium-hide);
+}
+.app .ardent-combo {
+  gap:6px;
+  justify-content:flex-start;
+  background:var(--mock-dark);
+}
+.app .ardent-combo > h2 {
+  min-height:80px;
+  padding:5px 35% 8px 4px;
+  font-size:clamp(19px,2.15vw,28px);
+  line-height:1.1;
+  background:linear-gradient(90deg,#151216 53%,#15121600 87%),
+    url("./premium/drum-crescent.webp") right 45%/43% auto no-repeat;
+}
+.app .ardent-combo .combo-steps {margin:8px 0 0}
+.app .ardent-combo .combo-option {
+  margin-top:9px;
+  padding:5px 6px;
+  border-block:1px solid #80583e;
+}
+.app .ardent-combo .combo-next {margin-top:8px}
+.app .ardent-combo .combo-rules {margin-top:auto}
+#kharvek .kharvek-art {
+  background:linear-gradient(#150d1694 8%,#21151926 59%,#160e13dd),
+    url("./premium/dragon-copper.webp") center/cover no-repeat;
+  min-height:320px;
+}
+#kharvek .charge-mark {border-radius:8px}
+#kharvek .power-list button {
+  background:linear-gradient(130deg,#6a27326b,#2c141ce0),var(--oxblood);
+}
+.app .grimoire-grid {
+  background:linear-gradient(90deg,#4a1f269c,#28161b),var(--oxblood);
+  min-height:0;
+  padding:13px 15px 14px;
+  border-radius:15px 11px 17px 17px;
+}
+.app .grimoire-grid::after {
+  border-width:18px;
+  border-image:var(--mock-book) 40 stretch;
+}
+.app :is(.grimoire-list,.grimoire-detail)::before {content:none}
+.app .grimoire-list {
+  border-radius:12px 2px 2px 10px;
+  border-right:0;
+}
+.app .grimoire-detail {
+  border-radius:2px 12px 10px 2px;
+  background:linear-gradient(90deg,#23151b63,#281a22c9 33%),var(--book-hide);
+}
+.app .grimoire-row {min-height:47px}
+.app .grimoire-level-tabs button {
+  border-style:solid;
+  box-shadow:0 2px 4px #1208099c, inset 0 0 0 1px #b4875359;
+}
+.app #v3-root .v3-card {padding:12px;box-shadow:none}
+.app #v3-root h3 {
+  background:linear-gradient(90deg,#742a36d9,#1f141980),var(--oxblood);
+  border-radius:6px 6px 0 0;
+  margin-bottom:0;
+}
+.app #v3-root .v3-roll-grid {
+  column-gap:16px;
+  background:var(--mock-dark);
+  padding-inline:7px;
+}
+.app #v3-root [data-roll] {background:transparent}
+.app #v3-root [data-roll]:focus-visible {background:#3b2424}
+.app #sessionDesk {padding:14px}
+.app #sessionDesk::after {
+  border-width:17px;
+  border-image:var(--mock-journal) 36 stretch;
+}
+.app #sessionDesk .session-desk {
+  background:linear-gradient(#e3c69b2e,#cfab7940),url("./premium/notebook-paper.webp");
+}
+.app #sessionDesk .journal-subtabs button[aria-selected=true] {
+  background:linear-gradient(#843b43a8,#52202b),var(--oxblood);
+  color:#ffe6bb;
+}
+.app #sessionDesk .session-desk .session-side {
+  background:transparent;
+  border-radius:8px;
+}
+.app #sessionDesk .session-desk .session-notes {
+  border:1px solid #936444;
+  padding:8px;
+  border-radius:8px;
+}
+.app #inventoryDesk {
+  outline:none;
+  background:linear-gradient(#210a1433,#250b1959),
+    url("./premium/case-lining.webp") right bottom/min(70%,600px) auto no-repeat,var(--velvet);
+  padding:18px 20px;
+  min-height:clamp(245px,50dvh,460px);
+}
+.app #inventoryDesk::after {
+  border-width:17px;
+  border-image:var(--mock-case) 34 stretch;
+}
+.app #rpgGroupView .rpg-local {border-radius:7px}
+.app #rpgGroupView .quick-row {border-radius:6px}
+@media (min-width:960px) and (orientation:landscape) {
+  .app .grimoire-grid {
+    grid-template-columns:55px minmax(0,1.12fr) minmax(0,1fr);
+    background:linear-gradient(#1a101b38,#1b1115b0),var(--oxblood);
+  }
+  .app .grimoire-list {max-height:max(260px,calc(100dvh - 432px))}
+  .app .grimoire-detail {
+    border-left:9px solid #2a191e;
+    border-image:url("./premium/book-spine.webp") 0 0 0 42 stretch;
+    border-image-width:0 0 0 9px;
+    padding-left:16px;
+  }
+}
+@media (max-width:580px) {
+  .app :is(.turn-header,.turn-lane,.ardent-combo,#kharvek,.grimoire-grid,
+           #sessionDesk,#inventoryDesk,#rpgGroupView > .card,#v3-root .v3-card)::after {
+    border-width:8px;
+  }
+  .app .grimoire-grid {padding:8px}
+  #kharvek .kharvek-art {min-height:235px}
+}
+
+.app .combat-resources::after {border-width:5px}
+.app .turn-header::after {border-width:8px}
+.app .turn-header {
+  background:linear-gradient(90deg,#200f0e62,#2616115c 32%,#181215 61%),
+    url("./premium/carved-walnut.webp") 28% center/auto 100% repeat-x;
+}
+.app nav.turn-dock {
+  background:linear-gradient(90deg,#51202a78,#361821ae),var(--oxblood);
+}
+.app nav.turn-dock :is(.tab,.turn-local,.turn-rpg) {
+  background:linear-gradient(#291c1b,#171115);
+  border-radius:6px;
+}
+.app .ardent-combo .combo-rules {margin-top:11px}
+.app .turn-command {background-clip:padding-box}
+.app #sessionDesk .session-desk {
+  position:relative;
+  background:linear-gradient(#ead4ae50,#dbc18f50),url("./premium/notebook-paper.webp") center/100% 100%;
+  box-shadow:inset 0 0 0 1px #92623a,inset 0 0 24px #9c603b4a;
+}
+.app #sessionDesk .session-desk::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  width:12px;
+  height:57px;
+  top:0;
+  right:13px;
+  background:linear-gradient(90deg,#501921,#a84b52,#5c2029);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%);
+}
+@media (min-width:960px) and (orientation:landscape) {
+  .app .grimoire-grid {max-height:calc(100dvh - 453px)}
+  .app .grimoire-list,.app .grimoire-detail {
+    min-height:0;
+    max-height:calc(100dvh - 481px);
+    overflow:auto;
+  }
+  .app .grimoire-level-tabs {overflow:auto;min-height:0}
+  .app .grimoire-level-tabs button {min-height:42px}
+}
+@media (min-width:960px) and (orientation:landscape) and (max-height:720px) {
+  .app .grimoire-grid {max-height:none}
+  .app .grimoire-list,.app .grimoire-detail {max-height:320px}
+}
+
+/* The emblem is the transparent mark used on the launcher, without a badge frame. */
+.app .turn-identity img {
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+
+body {
+  --command-leather: url("./premium/command-leather.webp");
+  --bonus-silk: url("./premium/bonus-silk.webp");
+  --folio-leather: url("./premium/folio-leather.webp");
+  --paper-fiber: url("./premium/paper-fiber.webp");
+  --case-velvet: url("./premium/case-velvet.webp");
+}
+.app .turn-command.tone-fire:not(:disabled) {
+  background:linear-gradient(105deg,#411c2450,#27151ab5),
+    var(--command-leather) center/100% 100% no-repeat,#3a1a22;
+}
+.app .turn-command.tone-music:not(:disabled) {
+  background:linear-gradient(95deg,#39132015,#43192870),
+    var(--bonus-silk) right center/100% 100% no-repeat,#48222c;
+}
+.app .turn-command.tone-heal:not(:disabled) {
+  background:linear-gradient(115deg,#254737ae,#122921d6),
+    var(--folio-leather) center/100% auto,#192c24;
+}
+.app .turn-command,
+#kharvek .power-list button {
+  box-shadow:inset 0 1px 1px #f7c59638,inset 0 0 0 2px #1e0d127d,0 2px 3px #09060a65;
+}
+.app .turn-lane[data-turn-lane=bonusAvailable] {
+  background:linear-gradient(#1b0c147f,#250f18e6),
+    var(--premium-silk) top center/100% auto no-repeat,var(--oxblood);
+}
+#kharvek .power-list button {
+  background:linear-gradient(90deg,#3e121b44,#2c141ba8),
+    var(--command-leather) center/100% 100% no-repeat,#3e1922;
+}
+.app #v3-root .v3-roll-grid {
+  background:linear-gradient(100deg,#1814196b,#101014d9),
+    var(--folio-leather) center/100% 100%,#171518;
+}
+.app .grimoire-detail {
+  background:linear-gradient(90deg,#27192251,#21171dbc),
+    var(--book-hide) center/100% 100%;
+}
+.app #sessionDesk .session-desk {
+  background:linear-gradient(#efe0be28,#e5c69a37),
+    var(--paper-fiber) center/100% 100% no-repeat,#d8b77e;
+}
+.app #inventoryDesk {
+  background:linear-gradient(160deg,#280a1848,#1b0a137c 49%,#360b1c18),
+    var(--case-velvet) right bottom/100% 72% no-repeat,var(--velvet);
 }
