@@ -8,7 +8,7 @@ body {
   background: var(--kobe-grain), radial-gradient(ellipse at 53% 86%, #301913, #100e11 66%);
 }
 
-.app :is(.turn-header, .compact-header, .turn-strip, .turn-lane, .ardent-combo,
+.app :where(.turn-header, .compact-header, .turn-strip, .turn-lane, .ardent-combo,
 .grimoire-list, .grimoire-detail, .kharvek-panel, .panel, #rpgGroupView > .card, .turn-dock) {
   position: relative;
   border: 1px solid var(--kobe-edge);
@@ -300,7 +300,7 @@ body {
   background: radial-gradient(ellipse at 45% 0,#331b1ac9,#151419f2 68%),var(--premium-hide),#151419;
 }
 
-.app :is(.turn-header,.compact-header,.turn-lane,.ardent-combo,.panel,.grimoire-list,.grimoire-detail,
+.app :where(.turn-header,.compact-header,.turn-lane,.ardent-combo,.panel,.grimoire-list,.grimoire-detail,
          #rpgGroupView > .card,#sessionDesk,#inventoryDesk),
 :is(dialog,[role=dialog],#ribbon,.companion-result-card) {
   border-color:#a56846;
@@ -687,3 +687,243 @@ body {
 }
 .app #sessionDesk .session-desk .session-side {background:transparent}
 .app #sessionDesk .session-desk :is(.entry-empty,#sessionCount) {color:#614633}
+
+/* Reuse the material details and bookwork from the validated mockups. */
+body {
+  --mock-copper: url("./premium/frame-copper.webp");
+  --mock-book: url("./premium/frame-book.webp");
+  --mock-journal: url("./premium/frame-journal.webp");
+  --mock-case: url("./premium/frame-case.webp");
+  --mock-title-font: Georgia, "Times New Roman", serif;
+  --mock-dark: linear-gradient(140deg,#19141899,#110e12cb),var(--premium-hide);
+}
+.app :where(.turn-header,.turn-lane,.ardent-combo,.combat-resources,#kharvek,.grimoire-grid,
+         #sessionDesk,#inventoryDesk,#rpgGroupView > .card,#v3-root .v3-card) {
+  position:relative;
+  isolation:isolate;
+}
+.app :where(.turn-header,.turn-lane,.ardent-combo,.combat-resources,#kharvek,.grimoire-grid,
+         #sessionDesk,#inventoryDesk,#rpgGroupView > .card,#v3-root .v3-card)::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:0;
+  pointer-events:none;
+  border:13px solid transparent;
+  border-image:var(--mock-copper) 32 stretch;
+}
+.app :is(.turn-header,.turn-lane,.ardent-combo)::before {content:none}
+.app :is(.turn-header,.turn-lane,.ardent-combo,#kharvek,#sessionDesk,#inventoryDesk) {
+  border-radius:8px;
+}
+.app :is(.turn-command strong,.power-copy strong,.grimoire-select,.session-head input,
+         #v3-root [data-roll],#inventoryDesk summary,.combo-next,.combo-steps,.turn-strip,
+         .combat-resources b,.turn-value,.turn-metric,.turn-conditions) {
+  font-family:var(--mock-title-font);
+}
+.app :is(.turn-command strong,.power-copy strong,#v3-root [data-roll] > span) {
+  font-size:clamp(15px,1.65vw,22px);
+  line-height:1.12;
+}
+.app .turn-header {
+  background:linear-gradient(90deg,#190e0e6b,#2415149c 27%,#171316ee 55%,#141114),
+    url("./premium/carved-walnut.webp") 17% center/auto 125% repeat-x;
+}
+.app .turn-identity {
+  background:transparent;
+  padding-left:4px;
+}
+.app .turn-identity h1 {font-size:clamp(23px,3.1vw,39px)}
+.app .turn-strip {
+  box-shadow:inset 0 0 0 2px #20120f,inset 0 0 0 3px #825035;
+}
+.app nav.turn-dock {
+  background:linear-gradient(125deg,#481b2090,#2e141ce6),var(--oxblood);
+  box-shadow:inset 0 0 0 2px #1c1013, inset 0 0 0 3px #9a6241;
+}
+.app nav.turn-dock :is(.tab,.turn-rpg,.turn-local,.turn-finish) {
+  font-family:var(--mock-title-font);
+}
+.app .combat-resources {padding-inline:12px}
+.app .turn-lane {background:var(--mock-dark)}
+.app .turn-lane[data-turn-lane=bonusAvailable] {
+  background:linear-gradient(145deg,#201013d0,#4a2026ce),var(--oxblood);
+}
+.app .turn-command {border-radius:5px}
+.app .turn-command.tone-music:not(:disabled) {
+  background:linear-gradient(112deg,#7d26394a,#35121bd0),var(--oxblood);
+}
+.app .turn-command.tone-fire:not(:disabled) {
+  background:linear-gradient(110deg,#54242ae0,#2c1519ec),var(--oxblood);
+}
+.app .turn-command.tone-heal:not(:disabled) {
+  background:linear-gradient(110deg,#2b4337a6,#15251de8),var(--premium-hide);
+}
+.app .ardent-combo {
+  gap:6px;
+  justify-content:flex-start;
+  background:var(--mock-dark);
+}
+.app .ardent-combo > h2 {
+  min-height:80px;
+  padding:5px 35% 8px 4px;
+  font-size:clamp(19px,2.15vw,28px);
+  line-height:1.1;
+  background:linear-gradient(90deg,#151216 53%,#15121600 87%),
+    url("./premium/drum-crescent.webp") right 45%/43% auto no-repeat;
+}
+.app .ardent-combo .combo-steps {margin:8px 0 0}
+.app .ardent-combo .combo-option {
+  margin-top:9px;
+  padding:5px 6px;
+  border-block:1px solid #80583e;
+}
+.app .ardent-combo .combo-next {margin-top:8px}
+.app .ardent-combo .combo-rules {margin-top:auto}
+#kharvek .kharvek-art {
+  background:linear-gradient(#150d1694 8%,#21151926 59%,#160e13dd),
+    url("./premium/dragon-copper.webp") center/cover no-repeat;
+  min-height:320px;
+}
+#kharvek .charge-mark {border-radius:8px}
+#kharvek .power-list button {
+  background:linear-gradient(130deg,#6a27326b,#2c141ce0),var(--oxblood);
+}
+.app .grimoire-grid {
+  background:linear-gradient(90deg,#4a1f269c,#28161b),var(--oxblood);
+  min-height:0;
+  padding:13px 15px 14px;
+  border-radius:15px 11px 17px 17px;
+}
+.app .grimoire-grid::after {
+  border-width:18px;
+  border-image:var(--mock-book) 40 stretch;
+}
+.app :is(.grimoire-list,.grimoire-detail)::before {content:none}
+.app .grimoire-list {
+  border-radius:12px 2px 2px 10px;
+  border-right:0;
+}
+.app .grimoire-detail {
+  border-radius:2px 12px 10px 2px;
+  background:linear-gradient(90deg,#23151b63,#281a22c9 33%),var(--book-hide);
+}
+.app .grimoire-row {min-height:47px}
+.app .grimoire-level-tabs button {
+  border-style:solid;
+  box-shadow:0 2px 4px #1208099c, inset 0 0 0 1px #b4875359;
+}
+.app #v3-root .v3-card {padding:12px;box-shadow:none}
+.app #v3-root h3 {
+  background:linear-gradient(90deg,#742a36d9,#1f141980),var(--oxblood);
+  border-radius:6px 6px 0 0;
+  margin-bottom:0;
+}
+.app #v3-root .v3-roll-grid {
+  column-gap:16px;
+  background:var(--mock-dark);
+  padding-inline:7px;
+}
+.app #v3-root [data-roll] {background:transparent}
+.app #v3-root [data-roll]:focus-visible {background:#3b2424}
+.app #sessionDesk {padding:14px}
+.app #sessionDesk::after {
+  border-width:17px;
+  border-image:var(--mock-journal) 36 stretch;
+}
+.app #sessionDesk .session-desk {
+  background:linear-gradient(#e3c69b2e,#cfab7940),url("./premium/notebook-paper.webp");
+}
+.app #sessionDesk .journal-subtabs button[aria-selected=true] {
+  background:linear-gradient(#843b43a8,#52202b),var(--oxblood);
+  color:#ffe6bb;
+}
+.app #sessionDesk .session-desk .session-side {
+  background:transparent;
+  border-radius:8px;
+}
+.app #sessionDesk .session-desk .session-notes {
+  border:1px solid #936444;
+  padding:8px;
+  border-radius:8px;
+}
+.app #inventoryDesk {
+  outline:none;
+  background:linear-gradient(#210a1433,#250b1959),
+    url("./premium/case-lining.webp") right bottom/min(70%,600px) auto no-repeat,var(--velvet);
+  padding:18px 20px;
+  min-height:clamp(245px,50dvh,460px);
+}
+.app #inventoryDesk::after {
+  border-width:17px;
+  border-image:var(--mock-case) 34 stretch;
+}
+.app #rpgGroupView .rpg-local {border-radius:7px}
+.app #rpgGroupView .quick-row {border-radius:6px}
+@media (min-width:960px) and (orientation:landscape) {
+  .app .grimoire-grid {
+    grid-template-columns:55px minmax(0,1.12fr) minmax(0,1fr);
+    background:linear-gradient(#1a101b38,#1b1115b0),var(--oxblood);
+  }
+  .app .grimoire-list {max-height:max(260px,calc(100dvh - 432px))}
+  .app .grimoire-detail {
+    border-left:9px solid #2a191e;
+    border-image:url("./premium/book-spine.webp") 0 0 0 42 stretch;
+    border-image-width:0 0 0 9px;
+    padding-left:16px;
+  }
+}
+@media (max-width:580px) {
+  .app :is(.turn-header,.turn-lane,.ardent-combo,#kharvek,.grimoire-grid,
+           #sessionDesk,#inventoryDesk,#rpgGroupView > .card,#v3-root .v3-card)::after {
+    border-width:8px;
+  }
+  .app .grimoire-grid {padding:8px}
+  #kharvek .kharvek-art {min-height:235px}
+}
+
+.app .combat-resources::after {border-width:5px}
+.app .turn-header::after {border-width:8px}
+.app .turn-header {
+  background:linear-gradient(90deg,#200f0e62,#2616115c 32%,#181215 61%),
+    url("./premium/carved-walnut.webp") 28% center/auto 100% repeat-x;
+}
+.app nav.turn-dock {
+  background:linear-gradient(90deg,#51202a78,#361821ae),var(--oxblood);
+}
+.app nav.turn-dock :is(.tab,.turn-local,.turn-rpg) {
+  background:linear-gradient(#291c1b,#171115);
+  border-radius:6px;
+}
+.app .ardent-combo .combo-rules {margin-top:11px}
+.app .turn-command {background-clip:padding-box}
+.app #sessionDesk .session-desk {
+  position:relative;
+  background:linear-gradient(#ead4ae50,#dbc18f50),url("./premium/notebook-paper.webp") center/100% 100%;
+  box-shadow:inset 0 0 0 1px #92623a,inset 0 0 24px #9c603b4a;
+}
+.app #sessionDesk .session-desk::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  width:12px;
+  height:57px;
+  top:0;
+  right:13px;
+  background:linear-gradient(90deg,#501921,#a84b52,#5c2029);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%);
+}
+@media (min-width:960px) and (orientation:landscape) {
+  .app .grimoire-grid {max-height:calc(100dvh - 453px)}
+  .app .grimoire-list,.app .grimoire-detail {
+    min-height:0;
+    max-height:calc(100dvh - 481px);
+    overflow:auto;
+  }
+  .app .grimoire-level-tabs {overflow:auto;min-height:0}
+  .app .grimoire-level-tabs button {min-height:42px}
+}
+@media (min-width:960px) and (orientation:landscape) and (max-height:720px) {
+  .app .grimoire-grid {max-height:none}
+  .app .grimoire-list,.app .grimoire-detail {max-height:320px}
+}
