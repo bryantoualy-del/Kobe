@@ -314,10 +314,6 @@ body {
     var(--premium-frieze) left top/65% auto no-repeat,#151419;
 }
 
-.turn-identity img {
-  border:1px solid #e0a46a;
-  box-shadow:0 0 0 3px #352018,0 0 18px #b8663770;
-}
 
 .identity-title {
   display:block;
@@ -490,7 +486,6 @@ body {
   box-shadow:var(--leather-seam),0 3px 12px #070506aa;
 }
 .app .turn-identity h1 {color:#f0e5ce;text-shadow:0 2px 4px #130b09}
-.app .turn-identity img {border-radius:6px}
 .app .turn-dock {border-top:2px solid #ad7952}
 .app .combat-resources {
   background:linear-gradient(90deg,#24161970,#27181dd9),var(--taiko-wood) left center/280px auto repeat;
@@ -926,4 +921,60 @@ body {
 @media (min-width:960px) and (orientation:landscape) and (max-height:720px) {
   .app .grimoire-grid {max-height:none}
   .app .grimoire-list,.app .grimoire-detail {max-height:320px}
+}
+
+/* The emblem is the transparent mark used on the launcher, without a badge frame. */
+.app .turn-identity img {
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+
+body {
+  --command-leather: url("./premium/command-leather.webp");
+  --bonus-silk: url("./premium/bonus-silk.webp");
+  --folio-leather: url("./premium/folio-leather.webp");
+  --paper-fiber: url("./premium/paper-fiber.webp");
+  --case-velvet: url("./premium/case-velvet.webp");
+}
+.app .turn-command.tone-fire:not(:disabled) {
+  background:linear-gradient(105deg,#411c2450,#27151ab5),
+    var(--command-leather) center/100% 100% no-repeat,#3a1a22;
+}
+.app .turn-command.tone-music:not(:disabled) {
+  background:linear-gradient(95deg,#39132015,#43192870),
+    var(--bonus-silk) right center/100% 100% no-repeat,#48222c;
+}
+.app .turn-command.tone-heal:not(:disabled) {
+  background:linear-gradient(115deg,#254737ae,#122921d6),
+    var(--folio-leather) center/100% auto,#192c24;
+}
+.app .turn-command,
+#kharvek .power-list button {
+  box-shadow:inset 0 1px 1px #f7c59638,inset 0 0 0 2px #1e0d127d,0 2px 3px #09060a65;
+}
+.app .turn-lane[data-turn-lane=bonusAvailable] {
+  background:linear-gradient(#1b0c147f,#250f18e6),
+    var(--premium-silk) top center/100% auto no-repeat,var(--oxblood);
+}
+#kharvek .power-list button {
+  background:linear-gradient(90deg,#3e121b44,#2c141ba8),
+    var(--command-leather) center/100% 100% no-repeat,#3e1922;
+}
+.app #v3-root .v3-roll-grid {
+  background:linear-gradient(100deg,#1814196b,#101014d9),
+    var(--folio-leather) center/100% 100%,#171518;
+}
+.app .grimoire-detail {
+  background:linear-gradient(90deg,#27192251,#21171dbc),
+    var(--book-hide) center/100% 100%;
+}
+.app #sessionDesk .session-desk {
+  background:linear-gradient(#efe0be28,#e5c69a37),
+    var(--paper-fiber) center/100% 100% no-repeat,#d8b77e;
+}
+.app #inventoryDesk {
+  background:linear-gradient(160deg,#280a1848,#1b0a137c 49%,#360b1c18),
+    var(--case-velvet) right bottom/100% 72% no-repeat,var(--velvet);
 }
