@@ -93,7 +93,6 @@ function combo(state, addHeal) {
   return `<section class="ardent-combo" aria-labelledby="ardent-title">
     <h2 id="ardent-title">${powerGlyph('inspiration')}Le Battement Ardent</h2>
     <ol class="combo-steps">${steps}</ol>
-    <div class="ardent-drum-inlay" aria-hidden="true"></div>
     ${stage==='mantle'?toggle:stage==='fireball'?levelPicker:''}${button}
     <details class="combo-rules"><summary>Effets à appliquer à la table</summary><p>Jusqu’à 5 alliés visibles à 18 m reçoivent 11 PV temporaires. Ils peuvent dépenser leur réaction pour se déplacer sans attaque d’opportunité. Avec le soin, un bénéficiaire récupère 1d10 + 5 PV.</p></details>
   </section>`;

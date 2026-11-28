@@ -116,6 +116,10 @@ export function spellbookPanel(state) {
       ${['Tous','Sorts','Tours de magie','Zone'].map(f=>`<button type="button" data-offensive-filter="${f}" aria-pressed="${book.offensive===f}">${f}</button>`).join('')}
     </div>
     <div class="grimoire-grid">
+      <div class="grimoire-level-tabs" role="group" aria-label="Onglets de niveau">
+        ${[['all','Tous'],[0,'Tours'],[1,'N1'],[2,'N2'],[3,'N3'],[4,'N4'],[5,'N5']].map(([value,label])=>
+          `<button type="button" data-book-level-tab="${value}" aria-pressed="${book.level===String(value)}">${label}</button>`).join('')}
+      </div>
       <div class="grimoire-list" aria-label="Catalogue des sorts et pouvoirs">
         <div class="grimoire-spells">${bookOrder.map(spell=>spellRow(state,spell)).join('')}</div>
         <section class="catalog-kharvek"><h3>Khar-Vek · ${state.resources.charges}/6</h3>
@@ -138,6 +142,9 @@ export function filterSpells(state, change={}) {
   const powerFilter=book.level==='all'&&!book.favorites;
   root.querySelector('#spell-search').value=book.query;
   root.querySelector('[data-book-level]').value=book.level;
+  for (const tab of root.querySelectorAll('[data-book-level-tab]')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.bookLevelTab===book.level));
+  }
   root.querySelector('[data-book-favorites]').setAttribute('aria-pressed',String(book.favorites));
   for(const b of root.querySelectorAll('[data-spell-filter],[data-offensive-filter]')){
     const active=b.hasAttribute('data-spell-filter')?b.dataset.spellFilter===book.role:b.dataset.offensiveFilter===book.offensive;
@@ -202,10 +209,11 @@ export function handleBookControl(state, target) {
 }
 
 export function handleBookClick(state, target) {
-  const control=target.closest('[data-spell-filter],[data-offensive-filter],[data-book-favorites],[data-book-select]');
+  const control=target.closest('[data-spell-filter],[data-offensive-filter],[data-book-favorites],[data-book-select],[data-book-level-tab]');
   if(!control)return false;
   if(control.hasAttribute('data-spell-filter'))filterSpells(state,{role:control.dataset.spellFilter});
   else if(control.hasAttribute('data-offensive-filter'))filterSpells(state,{offensive:control.dataset.offensiveFilter});
+  else if(control.hasAttribute('data-book-level-tab'))filterSpells(state,{level:control.dataset.bookLevelTab});
   else if(control.hasAttribute('data-book-favorites'))filterSpells(state,{favorites:!book.favorites});
   else{
     filterSpells(state,{selected:control.dataset.bookSelect});

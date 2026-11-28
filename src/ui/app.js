@@ -244,7 +244,7 @@ async function dispatch(type,payload){
           ]));
         }
         if(type==='kharvek-power'||(type==='mantle'&&payload?.survivors===true)){
-          accents.push(['.kharvek-art, .combat-resources [data-combat-view=kharvek]','#b86637']);
+          accents.push(['.combat-resources [data-combat-view=kharvek]','#b86637']);
         }
         const stage=tracksArdent?ardentStage(state):null;
         if((type==='mantle'&&stage==='fireball'&&previousArdentStage==='mantle')||
