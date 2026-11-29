@@ -95,6 +95,7 @@ try{
    turn(1,'kobe',1,1);
    const signal=page.locator('.turn-finish[data-action=signal-turn-end]');
    await signal.waitFor();
+   assert.equal(await page.locator('.turn-dock [data-action=local-next-turn]').count(),0);
    assert.equal(await page.locator('.rpg-session-banner,.rpg-connect-launch').count(),0);
    assert.equal(await page.locator('.turn-dock [aria-label="RPG Connect"]').count(),1);
    await signal.click();
@@ -104,6 +105,7 @@ try{
    assert.equal(await page.locator('.turn-number').textContent(),'Round 1 · Fin signalée au MJ');
    turn(2,'kentaro',1,1);
    await page.locator('.turn-number').getByText('Round 1 · Tour de Kentaro',{exact:true}).waitFor();
+   assert(await page.getByRole('button',{name:'Tour de Kentaro',exact:true}).isDisabled());
    turn(3,'kobe',2,2);
    await signal.waitFor();
    assert.equal(await page.locator('.turn-number').textContent(),'Round 2 · À toi de jouer');

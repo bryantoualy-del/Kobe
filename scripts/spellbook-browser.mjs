@@ -45,6 +45,18 @@ try {
       await page.getByRole('tab',{name:'Sorts & pouvoirs',exact:true}).click();
       await page.locator('.spell-slots > summary').waitFor();
       assert.equal(await page.locator('[data-spell-card]').count(),19);
+      // The iPad app's usable height can be shorter than the 820px device viewport.
+      await page.setViewportSize({width:1180,height:760});
+      await page.locator('[data-book-select=vicious-mockery]').click();
+      const mockery = page.locator('[data-spell-detail-id=vicious-mockery]');
+      const launch = mockery.locator('[data-cast]');
+      const dock = await page.locator('.turn-dock').boundingBox();
+      const position = await launch.boundingBox();
+      assert(position.y + position.height <= dock.y, 'Lancer stays above the fixed dock');
+      assert.equal(await page.evaluate(() => window.scrollY), 0, 'selecting a spell does not scroll the page');
+      await mockery.locator('[data-spell-detail]').click();
+      await page.locator('.spell-rules-dialog[open] [data-cancel]').click();
+      await page.setViewportSize({width:1180,height:820});
       const cards=await page.locator('.grimoire-row').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height));
       assert(cards.every(height=>height>=44&&height<92),'compact tactile rows');
       assert.equal(await page.locator('.grimoire-detail [data-cast]').count(),1);
@@ -72,6 +84,7 @@ try {
       await page.locator('[data-book-select=fireball]').click();
       const sheet=page.locator('[data-spell-detail-id=fireball]');
       await sheet.locator('[data-cast-level]').selectOption('5');
+      assert.match(await sheet.locator('[data-cast]').innerText(),/Lancer · N5/);
       assert(await sheet.locator('[data-cast=fireball]').isEnabled());
       await sheet.locator('[data-cast-level]').selectOption('3');
       await page.locator('[data-book-favorites]').click();
@@ -79,6 +92,13 @@ try {
       await page.screenshot({path:'screenshots/'+name+'-spellbook-viewport.png'});
       await sheet.locator('[data-cast-level]').selectOption('4');
       await sheet.locator('[data-cast=fireball]').click();
+      await page.locator('canvas[data-effect=fireball], .kfx-v2--fireball').waitFor();
+      assert.equal(await page.locator('.kfx-localized').count(),0,'premium FX is the default');
+      const fx = page.getByRole('button',{name:'FX cinématiques',exact:true});
+      assert.equal(await fx.getAttribute('aria-pressed'),'true');
+      await fx.click();
+      assert.equal(await fx.getAttribute('aria-pressed'),'false');
+      await fx.click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.slots[4]===2);
       assert.equal(await page.locator('dialog[open],.spell-inline,[name=target]').count(),0);
       assert.equal((await state()).pendingResolutions.length,0);
@@ -91,7 +111,7 @@ try {
       await page.screenshot({path:'screenshots/'+name+'-favorites-viewport.png'});
       const next=async()=>{
         const before=(await state()).turn.startRevision;
-        await page.getByRole('button',{name:'Nouveau tour local',exact:true}).click();
+        await page.getByRole('button',{name:'Tour suivant',exact:true}).click();
         await page.waitForFunction(n=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.turn.startRevision===n+1,before);
       };
       await next();await page.locator('[data-cast=circle-of-power]').click();

@@ -510,17 +510,17 @@ body > #ribbon{bottom:calc(72px + env(safe-area-inset-bottom));z-index:39}
 
 /* Compact the cockpit's header and share the extra landscape height between its lanes. */
 @media (min-width:960px) and (orientation:landscape){
-  .app:has(>.support-cockpit) .turn-header{padding-block:7px}
-  .app:has(>.support-cockpit) .turn-identity h1{font-size:clamp(25px,2.65vw,38px)}
-  .app:has(>.support-cockpit) .turn-vitals{
+  .app .turn-header{padding-block:7px}
+  .app .turn-identity h1{font-size:clamp(25px,2.65vw,38px)}
+  .app .turn-vitals{
     grid-template-columns:minmax(214px,1.8fr) minmax(82px,.75fr) auto auto;
   }
-  .app:has(>.support-cockpit) .turn-hp{
+  .app .turn-hp{
     grid-template-columns:minmax(78px,1fr) minmax(0,1.4fr);
     align-items:center;
   }
-  .app:has(>.support-cockpit) .turn-hp .hp-actions{margin:0;flex-wrap:nowrap}
-  .app:has(>.support-cockpit) .turn-hp .mini{white-space:nowrap}
+  .app .turn-hp .hp-actions{margin:0;flex-wrap:nowrap}
+  .app .turn-hp .mini{white-space:nowrap}
 }
 @media (min-width:960px) and (min-height:740px) and (orientation:landscape){
   .app.shell:has(>.support-cockpit){

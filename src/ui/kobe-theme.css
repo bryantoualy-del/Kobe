@@ -908,20 +908,7 @@ body {
   background:linear-gradient(90deg,#501921,#a84b52,#5c2029);
   clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%);
 }
-@media (min-width:960px) and (orientation:landscape) {
-  .app .grimoire-grid {max-height:calc(100dvh - 453px)}
-  .app .grimoire-list,.app .grimoire-detail {
-    min-height:0;
-    max-height:calc(100dvh - 481px);
-    overflow:auto;
-  }
-  .app .grimoire-level-tabs {overflow:auto;min-height:0}
-  .app .grimoire-level-tabs button {min-height:42px}
-}
-@media (min-width:960px) and (orientation:landscape) and (max-height:720px) {
-  .app .grimoire-grid {max-height:none}
-  .app .grimoire-list,.app .grimoire-detail {max-height:320px}
-}
+
 
 /* The emblem is the transparent mark used on the launcher, without a badge frame. */
 .app .turn-identity img {
@@ -978,3 +965,158 @@ body {
   background:linear-gradient(160deg,#280a1848,#1b0a137c 49%,#360b1c18),
     var(--case-velvet) right bottom/100% 72% no-repeat,var(--velvet);
 }
+
+@media (min-width:960px) and (min-height:540px) and (orientation:landscape) {
+  /* Let the actual header and toolbars determine the space left above the dock. */
+  .app.shell:has(>.grimoire) {
+    display:flex;
+    flex-direction:column;
+    min-height:100dvh;
+    height:100dvh;
+    padding-bottom:calc(70px + env(safe-area-inset-bottom))!important;
+  }
+  .app:has(>.grimoire) > :not(.grimoire) {flex-shrink:0}
+  .app:has(>.grimoire,>.support-cockpit) > .footer {display:none}
+  .app > .grimoire {
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+  }
+  .grimoire > :not(.grimoire-grid) {flex-shrink:0}
+  .app .grimoire > h2 {font-size:clamp(24px,2.75vw,34px);margin-bottom:4px}
+  .app .grimoire-grid {
+    flex:1 1 auto;
+    min-height:200px;
+    align-items:stretch;
+    grid-template-rows:minmax(0,1fr);
+  }
+  .app :is(.grimoire-level-tabs,.grimoire-list) {
+    max-height:none;
+    min-height:0;
+    overflow:auto;
+  }
+  .app .grimoire-detail {
+    display:grid;
+    grid-template-rows:minmax(0,1fr);
+    min-height:0;
+    max-height:none;
+    padding-block:8px;
+  }
+  .grimoire-sheet {
+    display:grid;
+    min-height:0;
+    grid-template-rows:minmax(0,1fr) auto;
+    gap:4px;
+  }
+  .grimoire-description {overflow:auto;overscroll-behavior:contain;padding:3px 5px}
+  .grimoire-description header {margin-bottom:5px}
+  .grimoire-description header .grimoire-glyph {width:44px;height:44px}
+  .grimoire-description header .catalog-icon {width:32px;height:32px}
+  .grimoire-description .grimoire-summary {padding-bottom:5px;margin:7px 0;line-height:1.38}
+  .grimoire-controls {border-top:1px solid #795138;padding:3px 5px 0}
+  .grimoire-controls .grimoire-ready {margin:0 0 3px}
+
+  .app .turn-lane,.app .ardent-combo {padding:9px}
+  .app .turn-lane header {margin-bottom:5px}
+  .app .turn-commands {gap:5px}
+  .app .turn-command {
+    min-height:54px;
+    padding:4px 7px;
+    grid-template-columns:40px minmax(0,1fr) auto;
+  }
+  .app .turn-command small {margin-top:2px}
+  .app .ardent-combo > h2 {min-height:58px}
+  .app .ardent-combo .combo-option {margin-top:4px}
+  .app .ardent-combo .combo-rules {margin-top:4px}
+  .app #turn-result-slot #ribbon {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:4px 8px;
+    padding:6px 8px;
+  }
+  .app #turn-result-slot #ribbon[hidden] {display:none}
+  .app #turn-result-slot #ribbon .rt {display:none}
+  .app #turn-result-slot #ribbon .rb {flex:1 1 120px}
+  .app #turn-result-slot #ribbon .ribbon-actions {margin:0}
+  .app #turn-result-slot #ribbon .ribbon-actions button {min-height:44px}
+}
+
+.spell-rules-dialog > form > .actions {
+  position:sticky;
+  bottom:0;
+  background:#21171d;
+  padding:5px 0;
+}
+
+.app .status .fx-mode {
+  float:right;
+  padding:2px 8px;
+  font:inherit;
+  color:#f0d6a5;
+  background:#261a20;
+}
+.kfx-localized {
+  position:fixed;
+  right:max(18px,env(safe-area-inset-right));
+  bottom:calc(126px + env(safe-area-inset-bottom));
+  width:36px;
+  height:36px;
+  display:grid;
+  place-items:center;
+  z-index:39;
+  border:1px solid var(--kfx-color);
+  border-radius:50%;
+  background:#151419e8;
+  box-shadow:0 0 10px var(--kfx-color);
+  color:var(--kfx-color);
+  font-size:20px;
+  pointer-events:none;
+  animation:kobe-local-fx .55s ease-out both;
+}
+@keyframes kobe-local-fx {
+  0% {opacity:0;transform:scale(.76)}
+  25%,65% {opacity:1;transform:scale(1)}
+  100% {opacity:0}
+}
+
+.app #sessionDesk .session-side [data-expand-notes],
+.session-notes-editor [data-close-notes] {min-height:44px;justify-self:end}
+.app #sessionDesk .session-side #sessionNotes {min-height:clamp(260px,44dvh,460px)}
+.app #sessionDesk .session-notes-editor {
+  width:min(960px,calc(100% - 24px));
+  height:min(760px,calc(100dvh - 32px));
+  max-height:none;
+  color:#f0e5ce;
+}
+.app #sessionDesk .session-notes-editor[open] {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+}
+.app #sessionDesk .session-notes-editor .session-notes {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  margin:5px 0 0;
+}
+.app #sessionDesk .session-notes-editor #sessionNotes {
+  flex:1;
+  min-height:0;
+  resize:none;
+  font-size:16px;
+}
+@media (min-width:901px) {
+  .app #sessionDesk .session-main-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+
+.kobe-premium-fx {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:38;
+  pointer-events:none;
+}
+.kobe-premium-distortion {position:fixed;overflow:hidden;pointer-events:none}
+.kobe-premium-refract {filter:url("#kobe-live-distortion")}

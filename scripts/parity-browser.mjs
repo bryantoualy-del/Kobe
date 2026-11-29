@@ -68,7 +68,7 @@ try{
    await addState('paralyzed','turns');
    await closeStates();
    assert.equal(await attack.isDisabled(),true);
-   await page.getByRole('button',{name:'Nouveau tour local',exact:true}).click();
+   await page.getByRole('button',{name:'Tour suivant',exact:true}).click();
    await page.locator('.turn-header [data-action=conditions]').getByText('Aucun').waitFor();
    assert.equal(await attack.isEnabled(),true);
    await page.locator('[data-ribbon-close]').click();
@@ -128,7 +128,13 @@ try{
    await page.locator('[data-roll-pane=skills]').click();await page.evaluate(()=>scrollTo(0,0));await capture('social');
    await tab('Journal');
    await page.locator('#sessionTitle').fill('Le retour à Qorrashi');
-   await page.locator('#sessionNotes').fill('Retrouver la piste de Jorakai.');
+   await page.getByRole('button',{name:'Agrandir les notes',exact:true}).click();
+   const editor=page.getByRole('dialog',{name:'Notes libres'});
+   await editor.locator('#sessionNotes').fill('Retrouver la piste de Jorakai.');
+   const editorSize=await editor.locator('#sessionNotes').boundingBox();
+   assert(editorSize.height>300,'expanded notes give space to write');
+   await editor.getByRole('button',{name:'Terminé',exact:true}).click();
+   assert.equal(await page.locator('#sessionNotes').inputValue(),'Retrouver la piste de Jorakai.');
    await page.locator('#entryText').fill('Premier indice');
    await page.locator('#addEntry').click();
    await page.locator('[data-edit-entry]').click();
