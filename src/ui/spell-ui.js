@@ -72,6 +72,7 @@ function spellSheet(state, spell) {
   if (!spell) return '<p class="grimoire-empty-detail">Sélectionne un sort pour voir sa fiche.</p>';
   const av=availability(state,spell);
   return `<article class="grimoire-sheet role-${roles[spell.categories[0]]}" data-spell-detail-id="${spell.id}">
+    <div class="grimoire-description" tabindex="0" role="region" aria-label="Description du sort">
     <header><span class="grimoire-glyph">${spellGlyph(spell.id)}</span>
       <div><h3>${esc(spell.name)}</h3><p>${spell.level?'Niveau '+spell.level:'Tour de magie'} · ${esc(spell.school)}</p></div>
     </header>
@@ -83,9 +84,12 @@ function spellSheet(state, spell) {
       <a href="${source(spell)}" target="_blank" rel="noopener noreferrer">Fiche AideDD ↗</a>
     </div>
     ${attackOptions(spell)}
+    </div>
+    <div class="grimoire-controls">
     <p class="grimoire-ready" data-book-availability data-ready="${av.ok}">${esc(av.label)}</p>
     <div class="grimoire-cast">${levelPicker(state,spell)}
       <button type="button" data-cast="${spell.id}" class="primary" ${av.ok?'':'disabled'}>${utilityGlyph('bolt')} Lancer</button>
+    </div>
     </div>
   </article>`;
 }
@@ -258,10 +262,11 @@ function show(title, body, onSubmit, anchor) {
 }
 export function openSpellDetail(id) {
   const s = spellById(id);
-  show(
+  const dialog = show(
     s.name,
     `<p class="spell-meta">${s.level ? "Niveau " + s.level : "Tour de magie"} · ${esc(s.school)} · ${esc(s.castTime)}<br>${esc(s.range)} · ${esc(durationLabel(s))}</p><p>${esc(s.summary)}</p><dl><dt>Composantes</dt><dd>${esc(s.components)}</dd><dt>Rituel</dt><dd>${s.ritual ? "Oui : +10 minutes, sans emplacement ; concentration pendant l’incantation" : "Non"}</dd><dt>Attaque / sauvegarde</dt><dd>${s.attack ? "Attaque +9 (CHA), critique : doubles dés" : s.save ? `${s.save} DD17 (CHA)` : "Aucune, sauf test indiqué dans l’effet"}</dd><dt>Surincantation</dt><dd>${esc(s.scaling)}</dd><dt>Cibles, conditions et interactions</dt><dd>${esc(s.conditions)}</dd><dt>Concentration et durée</dt><dd>${s.concentration ? "Remplace la concentration actuelle après confirmation. Fin si neutralisé, à 0PV, échec de CON, expiration ou décision." : "Pas de concentration après lancement."} ${s.seconds ? "Concentration pendant l’incantation longue ; interruption = échec sans dépenser l’emplacement." : ""}</dd><dt>Source / accès</dt><dd>${esc(s.source)} · ${esc(s.access)}</dd></dl><p class="muted">Résumé rédigé pour Kobe ; arbitrage du MJ pour narration, immunités et conditions non observées. Les cibles sans PV déclarés reçoivent une annonce chiffrée.</p>`,
   );
+  dialog.classList.add("spell-rules-dialog");
 }
 const dice = (n, faces) =>
   Array.from({ length: n }, () => {

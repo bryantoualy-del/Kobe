@@ -45,6 +45,18 @@ try {
       await page.getByRole('tab',{name:'Sorts & pouvoirs',exact:true}).click();
       await page.locator('.spell-slots > summary').waitFor();
       assert.equal(await page.locator('[data-spell-card]').count(),19);
+      // The iPad app's usable height can be shorter than the 820px device viewport.
+      await page.setViewportSize({width:1180,height:760});
+      await page.locator('[data-book-select=vicious-mockery]').click();
+      const mockery = page.locator('[data-spell-detail-id=vicious-mockery]');
+      const launch = mockery.locator('[data-cast]');
+      const dock = await page.locator('.turn-dock').boundingBox();
+      const position = await launch.boundingBox();
+      assert(position.y + position.height <= dock.y, 'Lancer stays above the fixed dock');
+      assert.equal(await page.evaluate(() => window.scrollY), 0, 'selecting a spell does not scroll the page');
+      await mockery.locator('[data-spell-detail]').click();
+      await page.locator('.spell-rules-dialog[open] [data-cancel]').click();
+      await page.setViewportSize({width:1180,height:820});
       const cards=await page.locator('.grimoire-row').evaluateAll(rows=>rows.map(row=>row.getBoundingClientRect().height));
       assert(cards.every(height=>height>=44&&height<92),'compact tactile rows');
       assert.equal(await page.locator('.grimoire-detail [data-cast]').count(),1);
