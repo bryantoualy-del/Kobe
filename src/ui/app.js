@@ -1,6 +1,5 @@
 import {conditionButton, openConditions} from './condition-ui.js';
-import {playKobeVfx,vfxForCommand,cinematicFx,setCinematicFx} from './kobe-vfx.js';
-import {playSpellFx} from './kobe-spell-fx-pilots-20261108.js';
+import {playCombatVfx,vfxForCommand,cinematicFx,setCinematicFx} from './kobe-vfx.js';
 import {canAct} from '../kobe/combat.js';
 import {supportCockpit,comboAvailability,ardentStage} from './support-ui.js';
 import {initJournal} from '../companion/journal.js';
@@ -207,6 +206,7 @@ async function dispatch(type,payload){
   const tracksArdent=type==='mantle'||(type==='spell-cast'&&payload?.spellId==='fireball');
   const previousArdentStage=tracksArdent?ardentStage(state):null;
   const accents=[];
+  let combatFx;
   busy=true;mount.inert=true;
   try{
     const r=await store.dispatch(make(type,payload));
@@ -257,10 +257,7 @@ async function dispatch(type,payload){
           accents.push(['.ardent-combo','#e5b963']);
         }
         const effect=vfxForCommand(type,resolution?{...payload,spellId:resolution.spellId,kind:resolution.kind}:payload);
-        const pilot=type==='spell-cast'&&['dissonant-whispers','mirror-image','circle-of-power'].includes(payload?.spellId);
-        const cinematic=cinematicFx();
-        if(pilot&&cinematic)playSpellFx(payload.spellId);
-        else if(effect||pilot)playKobeVfx(effect||'control',{localized:!cinematic});
+        combatFx=effect;
       }
     }
     return r;
@@ -268,6 +265,7 @@ async function dispatch(type,payload){
     busy=false;
     mount.inert=false;
     render();
+    if(combatFx)playCombatVfx(combatFx);
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       for(const [selector,color] of accents){
         mount.querySelector(selector)?.animate(

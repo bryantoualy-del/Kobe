@@ -1,3 +1,4 @@
+import {playPremiumFx,stopPremiumFx} from './kobe-premium-fx.js';
 /**
  * Kobe FX v2 — short, pointer-transparent, presentation-only visual feedback.
  * Inspired by Kentaro's #fxOverlay and rpg-combat-fx pulse patterns.
@@ -17,8 +18,8 @@ const THEMES=Object.freeze({
  inspiration:{color:'#e5b963',light:'#f0e5ce',dark:'#b86637',glyph:'✧',duration:650,burst:7}
 });
 const FX_MODE='kobe-fx-cinematic';
-let cinema=false;
-try{cinema=globalThis.localStorage?.getItem(FX_MODE)==='true';}catch{}
+let cinema=true;
+try{cinema=globalThis.localStorage?.getItem(FX_MODE)!=='false';}catch{}
 export const cinematicFx=()=>cinema;
 export function setCinematicFx(value){
  cinema=value;
@@ -34,30 +35,43 @@ function enabled(){
  try{if(localStorage.getItem('kobe-vfx-enabled')==='false')return false;}catch{}
  return true;
 }
+const spellEffects=Object.freeze({
+ fireball:'fireball',
+ 'vicious-mockery':'whisper','minor-illusion':'illusion',prestidigitation:'craft',mending:'repair',
+ 'healing-word':'heal','dissonant-whispers':'whisper','enhance-ability':'enhance',suggestion:'control',
+ 'mirror-image':'mirror',aid:'aid',slow:'slow','dispel-magic':'dispel','tiny-hut':'ward',
+ 'hallucinatory-terrain':'illusion','charm-monster':'charm','circle-of-power':'ward','hold-monster':'bind',
+ 'cure-wounds':'heal','mass-cure-wounds':'heal','greater-restoration':'heal','power-word-heal':'heal',
+ command:'control','hypnotic-pattern':'control','hold-person':'bind','dominate-person':'charm',fear:'control',
+});
+const boltResults=Object.freeze({hit:'firebolt',miss:'firebolt-miss',critical:'firebolt-critical'});
+const actionEffects=Object.freeze({inspiration:'inspiration',majesty:'majesty','majesty-command':'control',cry:'cry'});
+const legacyEffects=Object.freeze({
+ 'firebolt-miss':'firebolt','firebolt-critical':'firebolt',heal:'heal',enhance:'heal',
+ ward:'mantle',aid:'heal',mirror:'control',illusion:'control',whisper:'control',charm:'control',
+ slow:'control',bind:'control',craft:'inspiration',repair:'heal',dispel:'control',
+});
+
 export function vfxForCommand(type,payload={}){
- if(type==='spell-cast'){
-  const id=String(payload.spellId||'').toLowerCase();
-  if(id==='fireball')return 'fireball';
-  
-  if(['healing-word','cure-wounds','mass-cure-wounds','greater-restoration'].includes(id))return 'heal';
-  if(['command','suggestion','hypnotic-pattern','hold-person','dominate-person','fear'].includes(id))return 'control';
-  if(['power-word-heal'].includes(id))return 'heal';
-  return null;
+ const spellId=String(payload.spellId||'').toLowerCase();
+ if(type==='spell-cast')return Object.hasOwn(spellEffects,spellId)?spellEffects[spellId]:null;
+ if((type==='spell-resolve'&&['fire-bolt','firebolt'].includes(spellId))||
+    (type==='resolve'&&payload.kind==='fire')){
+  return Object.hasOwn(boltResults,payload.result)?boltResults[payload.result]:null;
  }
- // Trait de feu only has a visual impact after a confirmed hit, never on cast or miss.
-  if(type==='spell-resolve'){
-   const id=String(payload.spellId||'').toLowerCase();
-   return ['fire-bolt','firebolt'].includes(id)&&['hit','critical'].includes(payload.result)?'firebolt':null;
-  }
-  if(type==='resolve'&&payload.kind==='fire'&&['hit','critical'].includes(payload.result))return 'firebolt';
- if(type==='mantle')return payload.survivors?'heal':'mantle';
- if(type==='inspiration')return 'inspiration';
- if(type==='majesty')return 'majesty';
- if(type==='majesty-command')return 'control';
- if(type==='cry')return 'cry';
- if(type==='kharvek-power'&&['pulse','rally','survivors'].includes(payload.power))return 'heal';
- return null;
+ if(type==='mantle')return payload.survivors?'kharvek':'mantle';
+ if(type==='kharvek-power'&&['pulse','rally','survivors'].includes(payload.power))return 'kharvek';
+ return Object.hasOwn(actionEffects,type)?actionEffects[type]:null;
 }
+
+export function playCombatVfx(kind){
+ if(!enabled())return false;
+ stopKobeVfx();
+ if(cinematicFx()&&playPremiumFx(kind))return true;
+ const fallback=legacyEffects[kind]??kind;
+ return playKobeVfx(fallback,{localized:!cinematicFx()||kind==='firebolt-miss'});
+}
+
 function installStyle(){
  if(styleReady||document.getElementById('kobe-fx-kentaro-v2')){styleReady=true;return;}
  const css=`
@@ -251,6 +265,7 @@ function buildSignature(root,kind,intensity){
 }
 
 export function stopKobeVfx(){
+ stopPremiumFx();
  if(cleanupTimer!==null){clearTimeout(cleanupTimer);cleanupTimer=null;}
  active?.remove();active=null;
 }

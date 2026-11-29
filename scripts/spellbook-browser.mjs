@@ -92,11 +92,12 @@ try {
       await page.screenshot({path:'screenshots/'+name+'-spellbook-viewport.png'});
       await sheet.locator('[data-cast-level]').selectOption('4');
       await sheet.locator('[data-cast=fireball]').click();
-      await page.locator('.kfx-localized').waitFor();
-      assert.equal(await page.locator('.kfx-v2').count(),0,'discreet FX is the default');
+      await page.locator('canvas[data-effect=fireball], .kfx-v2--fireball').waitFor();
+      assert.equal(await page.locator('.kfx-localized').count(),0,'premium FX is the default');
       const fx = page.getByRole('button',{name:'FX cinématiques',exact:true});
-      await fx.click();
       assert.equal(await fx.getAttribute('aria-pressed'),'true');
+      await fx.click();
+      assert.equal(await fx.getAttribute('aria-pressed'),'false');
       await fx.click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.slots[4]===2);
       assert.equal(await page.locator('dialog[open],.spell-inline,[name=target]').count(),0);

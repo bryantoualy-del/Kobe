@@ -1109,3 +1109,14 @@ body {
 @media (min-width:901px) {
   .app #sessionDesk .session-main-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
+
+.kobe-premium-fx {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:38;
+  pointer-events:none;
+}
+.kobe-premium-distortion {position:fixed;overflow:hidden;pointer-events:none}
+.kobe-premium-refract {filter:url("#kobe-live-distortion")}
