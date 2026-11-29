@@ -39,6 +39,10 @@ export function mountConnect(store,quickActions,dispatch,onStatus){
   for(const selector of ['.rpg-connect-launch','.rpg-session-banner','.rpg-self-conditions','.rpg-targets-block','.rpg-target-active','.rpg-resolution-toast'])shell.querySelector(selector)?.remove();
   const invitation=panel.querySelector('[name=invite]');invitation.setAttribute('aria-label','Invitation Kobe');invitation.dataset.invite='';
   const requests=document.createElement('div');requests.className='rpg-request-list';panel.append(requests);
+  const localButton=text('button','Reprendre en local');
+  localButton.type='button';
+  localButton.hidden=true;
+  panel.insertBefore(localButton,requests);
   const config=panel.querySelector('.rpg-connect-config');
   config.hidden=true;
   panel.querySelector('[data-toggle-config]').onclick=()=>{config.hidden=!config.hidden;shell.classList.toggle('rpg-show-config',!config.hidden);};
@@ -49,6 +53,12 @@ export function mountConnect(store,quickActions,dispatch,onStatus){
     if(open)(current?.connected?panel.querySelector('[data-close]'):invitation).focus();
   };
   const close=()=>setPanel(false);
+  localButton.onclick=async()=>{
+    if(!await window.RPGDialogs.confirm('Quitter le tour partagé et reprendre en mode local ?'))return;
+    client.disconnect();
+    close();
+    document.querySelector('.turn-finish')?.focus();
+  };
   panel.querySelector('[data-close]').onclick=()=>{close();document.querySelector('.turn-rpg')?.focus();};
   document.addEventListener('pointerdown',e=>{if(!shell.contains(e.target)&&!e.target.closest('.turn-rpg'))close();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
@@ -59,6 +69,7 @@ export function mountConnect(store,quickActions,dispatch,onStatus){
   let current,notice='',lastHealthChange=0;
   function render(v){
     current=v;
+    localButton.hidden=!v.shared;
     onStatus(v);
     shell.querySelector('.rpg-quick-connect')?.toggleAttribute('hidden',v.connected);
     shell.classList.toggle('rpg-connected',v.connected);

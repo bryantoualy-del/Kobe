@@ -45,6 +45,9 @@ function source(spell){
   const slug=spell.id==='tiny-hut'?'petite-hutte-de-leomund':spell.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
   return 'https://www.aidedd.org/dnd/sorts.php?vf='+slug;
 }
+function castLabel(level){
+ return level==='ritual'?'Lancer · Rituel':Number(level)>0?`Lancer · N${level}`:'Lancer';
+}
 function levelPicker(s,spell){
  if(!spell.level)return '';
  const choices=availableLevels(s,spell);
@@ -88,7 +91,7 @@ function spellSheet(state, spell) {
     <div class="grimoire-controls">
     <p class="grimoire-ready" data-book-availability data-ready="${av.ok}">${esc(av.label)}</p>
     <div class="grimoire-cast">${levelPicker(state,spell)}
-      <button type="button" data-cast="${spell.id}" class="primary" ${av.ok?'':'disabled'}>${utilityGlyph('bolt')} Lancer</button>
+      <button type="button" data-cast="${spell.id}" class="primary" ${av.ok?'':'disabled'}>${utilityGlyph('bolt')} <span data-cast-label>${castLabel(availableLevels(state,spell)[0]??(spell.ritual?'ritual':null))}</span></button>
     </div>
     </div>
   </article>`;
@@ -209,6 +212,7 @@ export function handleBookControl(state, target) {
     status.textContent=av.label;
     status.dataset.ready=av.ok;
     sheet.querySelector('[data-cast]').disabled=!av.ok;
+    sheet.querySelector('[data-cast-label]').textContent=castLabel(target.value);
   }
 }
 

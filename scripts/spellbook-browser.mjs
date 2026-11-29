@@ -84,6 +84,7 @@ try {
       await page.locator('[data-book-select=fireball]').click();
       const sheet=page.locator('[data-spell-detail-id=fireball]');
       await sheet.locator('[data-cast-level]').selectOption('5');
+      assert.match(await sheet.locator('[data-cast]').innerText(),/Lancer · N5/);
       assert(await sheet.locator('[data-cast=fireball]').isEnabled());
       await sheet.locator('[data-cast-level]').selectOption('3');
       await page.locator('[data-book-favorites]').click();
@@ -91,6 +92,12 @@ try {
       await page.screenshot({path:'screenshots/'+name+'-spellbook-viewport.png'});
       await sheet.locator('[data-cast-level]').selectOption('4');
       await sheet.locator('[data-cast=fireball]').click();
+      await page.locator('.kfx-localized').waitFor();
+      assert.equal(await page.locator('.kfx-v2').count(),0,'discreet FX is the default');
+      const fx = page.getByRole('button',{name:'FX cinématiques',exact:true});
+      await fx.click();
+      assert.equal(await fx.getAttribute('aria-pressed'),'true');
+      await fx.click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.slots[4]===2);
       assert.equal(await page.locator('dialog[open],.spell-inline,[name=target]').count(),0);
       assert.equal((await state()).pendingResolutions.length,0);
@@ -103,7 +110,7 @@ try {
       await page.screenshot({path:'screenshots/'+name+'-favorites-viewport.png'});
       const next=async()=>{
         const before=(await state()).turn.startRevision;
-        await page.getByRole('button',{name:'Nouveau tour local',exact:true}).click();
+        await page.getByRole('button',{name:'Tour suivant',exact:true}).click();
         await page.waitForFunction(n=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.turn.startRevision===n+1,before);
       };
       await next();await page.locator('[data-cast=circle-of-power]').click();

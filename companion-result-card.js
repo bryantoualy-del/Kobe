@@ -48,7 +48,7 @@
     root.clearTimeout(revealClock);
     card.hidden=true;
     const reduceMotion=typeof root.matchMedia==='function'&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const waitForFx=hasDamage&&!reduceMotion;
+    const waitForFx=hasDamage&&!reduceMotion&&(config.waitForFx?.()??true);
     doc.body.classList?.toggle?.('cc-result-fx-pending',waitForFx);
     if(!waitForFx){card.hidden=false;return;}
     revealClock=root.setTimeout(()=>{doc.body.classList?.remove?.('cc-result-fx-pending');if(card)card.hidden=false;revealClock=0;},850);

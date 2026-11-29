@@ -1049,3 +1049,63 @@ body {
   background:#21171d;
   padding:5px 0;
 }
+
+.app .status .fx-mode {
+  float:right;
+  padding:2px 8px;
+  font:inherit;
+  color:#f0d6a5;
+  background:#261a20;
+}
+.kfx-localized {
+  position:fixed;
+  right:max(18px,env(safe-area-inset-right));
+  bottom:calc(126px + env(safe-area-inset-bottom));
+  width:36px;
+  height:36px;
+  display:grid;
+  place-items:center;
+  z-index:39;
+  border:1px solid var(--kfx-color);
+  border-radius:50%;
+  background:#151419e8;
+  box-shadow:0 0 10px var(--kfx-color);
+  color:var(--kfx-color);
+  font-size:20px;
+  pointer-events:none;
+  animation:kobe-local-fx .55s ease-out both;
+}
+@keyframes kobe-local-fx {
+  0% {opacity:0;transform:scale(.76)}
+  25%,65% {opacity:1;transform:scale(1)}
+  100% {opacity:0}
+}
+
+.app #sessionDesk .session-side [data-expand-notes],
+.session-notes-editor [data-close-notes] {min-height:44px;justify-self:end}
+.app #sessionDesk .session-side #sessionNotes {min-height:clamp(260px,44dvh,460px)}
+.app #sessionDesk .session-notes-editor {
+  width:min(960px,calc(100% - 24px));
+  height:min(760px,calc(100dvh - 32px));
+  max-height:none;
+  color:#f0e5ce;
+}
+.app #sessionDesk .session-notes-editor[open] {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+}
+.app #sessionDesk .session-notes-editor .session-notes {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  margin:5px 0 0;
+}
+.app #sessionDesk .session-notes-editor #sessionNotes {
+  flex:1;
+  min-height:0;
+  resize:none;
+  font-size:16px;
+}
+@media (min-width:901px) {
+  .app #sessionDesk .session-main-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}

@@ -16,6 +16,14 @@ const THEMES=Object.freeze({
  control:{color:'#bb90dc',light:'#f9e5ff',dark:'#643b86',glyph:'◇',duration:700,burst:7},
  inspiration:{color:'#e5b963',light:'#f0e5ce',dark:'#b86637',glyph:'✧',duration:650,burst:7}
 });
+const FX_MODE='kobe-fx-cinematic';
+let cinema=false;
+try{cinema=globalThis.localStorage?.getItem(FX_MODE)==='true';}catch{}
+export const cinematicFx=()=>cinema;
+export function setCinematicFx(value){
+ cinema=value;
+ try{globalThis.localStorage?.setItem(FX_MODE,String(value));}catch{}
+}
 const REDUCED='(prefers-reduced-motion: reduce)';
 let active=null,cleanupTimer=null,styleReady=false;
 const isBrowser=()=>typeof document!=='undefined'&&typeof window!=='undefined';
@@ -246,7 +254,7 @@ export function stopKobeVfx(){
  if(cleanupTimer!==null){clearTimeout(cleanupTimer);cleanupTimer=null;}
  active?.remove();active=null;
 }
-export function playKobeVfx(kind,{intensity='normal'}={}){
+export function playKobeVfx(kind,{intensity='normal',localized=false}={}){
  // Old gallery identifiers remain readable but use the exact standard healing FX.
  if(['kharvek','rally','survivors'].includes(kind))kind='heal';
  const theme=THEMES[kind];if(!theme||!enabled())return false;
@@ -254,6 +262,16 @@ export function playKobeVfx(kind,{intensity='normal'}={}){
  if(!['subtle','normal','spectacular'].includes(intensity))intensity='normal';
  installStyle();stopKobeVfx();
  const root=document.createElement('div');
+ if(localized){
+  root.className='kfx-localized';
+  root.textContent=theme.glyph;
+  root.setAttribute('aria-hidden','true');
+  root.style.setProperty('--kfx-color',theme.color);
+  document.body.append(root);
+  active=root;
+  cleanupTimer=setTimeout(stopKobeVfx,560);
+  return true;
+ }
  root.className='kfx-v2 kfx-v2--'+kind;
  root.setAttribute('aria-hidden','true');
  root.style.setProperty('--kfx-color',theme.color);
