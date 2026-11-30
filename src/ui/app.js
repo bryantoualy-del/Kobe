@@ -196,8 +196,10 @@ function updateRibbon(result,type){
 }
 store.subscribe(s=>{if(s.turn.startRevision!==state.turn.startRevision||s.turn.epoch!==state.turn.epoch||s.turn.combatId!==state.turn.combatId)comboHeal=false;state=s;document.dispatchEvent(new Event('kobe-mechanical-update'));if(!busy)render();});
 const make=(type,payload={})=>({id:'local-'+crypto.randomUUID(),actorId:'kobe',origin:'player',expectedRevision:state.revision,type,payload});
+let combatFxRevision=0;
 async function dispatch(type,payload){
   if(busy)return;
+  const fxRevision=++combatFxRevision;
   // A cast only rolls the attack; the corresponding resolution confirms a hit.
   const resolution=['spell-resolve','resolve'].includes(type)
     ? state.pendingResolutions.find(item=>item.id===payload?.id)
@@ -220,11 +222,17 @@ async function dispatch(type,payload){
         const effective=event.label?.match(/·\s*(\d+)\s+dégâts\s+\S+\s+effectifs/i);
         if(effective){
           const shown=window.CompanionResultFocus?.showStructured?.({
-            eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),
+            eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),resultFirst:true,
             damages:[{amount:Number(effective[1]),type:'fire'}]
           });
           if(shown)resultRibbon.hidden=true;
         }
+      }else if(event&&outcome==='miss'){
+        const shown=window.CompanionResultFocus?.showStructured?.({
+          eventId:event.id,title:'Trait de feu · Raté',resultFirst:true,
+          damages:[{amount:0,type:'fire'}]
+        });
+        if(shown)resultRibbon.hidden=true;
       }
     }
     // Show only dice already accepted by the engine; no reroll or second journal write.
@@ -265,7 +273,14 @@ async function dispatch(type,payload){
     busy=false;
     mount.inert=false;
     render();
-    if(combatFx)playCombatVfx(combatFx);
+    if(combatFx){
+      if(['firebolt','firebolt-critical','firebolt-miss'].includes(combatFx)){
+        // Give the confirmed result a painted frame and a short readable lead-in.
+        requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+          if(fxRevision===combatFxRevision)playCombatVfx(combatFx);
+        },180)));
+      }else playCombatVfx(combatFx);
+    }
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
       for(const [selector,color] of accents){
         mount.querySelector(selector)?.animate(
