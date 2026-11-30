@@ -56,7 +56,7 @@ function header(){
  </header>`;
 }
 
-window.CompanionResultFocusConfig.waitForFx=cinematicFx;
+// Kobe results are immediate in both FX modes.
 
 function renderTableControls(v=table?.status()){
  updateSharedBlessing(v);
@@ -172,6 +172,8 @@ function updateRibbon(result,type){
  if(!result.ok||result.replay)return;
   if(type==='preferences'){resultRibbon.hidden=true;return;}
   if(['notes','favorites','private-roll'].includes(type))return;
+  // A previous structured card must not hide the next action's native ribbon.
+  window.CompanionResultFocus?.hide?.();
   // An attack roll is not a confirmed hit: never reveal its pre-rolled damage.
   if(type==='spell-cast'&&result.state?.pendingResolutions?.some(item=>item.spellId==='fire-bolt'&&item.sourceId===result.events?.[0]?.id)){
     resultRibbon.hidden=true;
@@ -273,21 +275,21 @@ async function dispatch(type,payload){
     busy=false;
     mount.inert=false;
     render();
-    if(combatFx){
-      if(['firebolt','firebolt-critical','firebolt-miss'].includes(combatFx)){
-        // Give the confirmed result a painted frame and a short readable lead-in.
-        requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
-          if(fxRevision===combatFxRevision)playCombatVfx(combatFx);
-        },180)));
-      }else playCombatVfx(combatFx);
-    }
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      for(const [selector,color] of accents){
-        mount.querySelector(selector)?.animate(
-          [{filter:`brightness(1.6) drop-shadow(0 0 7px ${color})`},{filter:'none'}],
-          {duration:480,easing:'ease-out'}
-        );
-      }
+    // Every visual effect waits for the native/structured result to paint.
+    // No command, resource, dice or journal operation is delayed.
+    if(combatFx||accents.length){
+      requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+        if(fxRevision!==combatFxRevision)return;
+        if(combatFx)playCombatVfx(combatFx);
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          for(const [selector,color] of accents){
+            mount.querySelector(selector)?.animate(
+              [{filter:`brightness(1.6) drop-shadow(0 0 7px ${color})`},{filter:'none'}],
+              {duration:480,easing:'ease-out'}
+            );
+          }
+        }
+      },180)));
     }
   }
 }
