@@ -201,3 +201,28 @@ test('fire bolt attack is shown as structured d20 before the hit decision',()=>{
  assert.match(spell,/dialog\.close\(\);const result=await dispatch\('spell-resolve'/);
  assert.match(app,/damages:\[\{amount:Number\(effective\[1\]\),type:'fire'\}\]/);
 });
+
+
+test('Fire Bolt confirmed result is visible immediately even in cinematic mode',()=>{
+ class Node {
+  constructor(){this.children=[];this.hidden=false;this.textContent='';this.style={setProperty(){}};this.classList={add(){},toggle(){},remove(){}};}
+  append(...n){this.children.push(...n)}
+  appendChild(n){this.children.push(n);return n}
+  replaceChildren(...n){this.children=[...n]}
+  setAttribute(){}
+ }
+ const page=new Node(),doc={readyState:'complete',body:page,querySelector:()=>null,createElement:()=>new Node()};
+ let scheduled=0;
+ const win={document:doc,CompanionResultFocusConfig:{waitForFx:()=>true},setTimeout(){scheduled++;return 1},clearTimeout(){}};
+ vm.runInNewContext(source,{window:win});
+ for(const [i,title,amount] of [[1,'Touché',14],[2,'Critique',28],[3,'Raté',0]]){
+  assert.equal(win.CompanionResultFocus.showStructured({eventId:String(i),title:'Trait de feu · '+title,resultFirst:true,damages:[{amount,type:'fire'}]}),true);
+  assert.equal(page.children[0].hidden,false);
+  assert.equal(page.children[0].children[2].children[0].children[1].textContent,String(amount));
+ }
+ assert.equal(scheduled,0,'result must not wait for FX');
+ const app=fs.readFileSync(path.join(root,'src/ui/app.js'),'utf8');
+ assert.ok(app.indexOf('updateRibbon(r,type)')<app.indexOf('requestAnimationFrame(()=>requestAnimationFrame'));
+ assert.match(app,/\['firebolt','firebolt-critical','firebolt-miss'\]\.includes\(combatFx\)/);
+ assert.match(app,/if\(fxRevision===combatFxRevision\)playCombatVfx\(combatFx\)/);
+});
