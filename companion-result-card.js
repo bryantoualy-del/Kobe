@@ -29,7 +29,7 @@
   const sources=config.sources||['#ribbon .rb','#resultText','#resultRibbonText','#lastResult','#ribbonText','#rb'];
   const labels=config.labels||['#rtitle','#resultTitle','#resultRibbonTitle','#kentaro-ribbon .title','#rt'];
   const safe=(s)=>String(s||'').trim().slice(0,200);
-  let card=null,body=null,heading=null,close=null,clock=0,revealClock=0,lastSignature='',source=null;
+  let card=null,body=null,heading=null,close=null,clock=0,lastSignature='',source=null;
   function create(){
     if(card)return;
     card=doc.createElement('aside');card.id='companion-result-focus';card.setAttribute('role','status');card.setAttribute('aria-label','Résultat de l’action');
@@ -41,17 +41,11 @@
     const notice=doc.createElement('small');notice.className='crf-note';notice.textContent='Valeur annoncée · résolution et application inchangées';
     card.append(head,heading,body,notice);doc.body.appendChild(card);
   }
-  function hide(){if(card)card.hidden=true;root.clearTimeout(clock);root.clearTimeout(revealClock);doc.body.classList?.remove?.('cc-result-fx-pending');}
-  // Damage presentation waits for the attack/spell FX to become visible.
-  // Presentation only: combat resolution, journal, hit confirmation and dice are immediate.
-  function revealResult(hasDamage){
-    root.clearTimeout(revealClock);
-    card.hidden=true;
-    const reduceMotion=typeof root.matchMedia==='function'&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const waitForFx=hasDamage&&!reduceMotion&&(config.waitForFx?.()??true);
-    doc.body.classList?.toggle?.('cc-result-fx-pending',waitForFx);
-    if(!waitForFx){card.hidden=false;return;}
-    revealClock=root.setTimeout(()=>{doc.body.classList?.remove?.('cc-result-fx-pending');if(card)card.hidden=false;revealClock=0;},850);
+  function hide(){if(card)card.hidden=true;root.clearTimeout(clock);doc.body.classList?.remove?.('cc-result-fx-pending');}
+  // Kobe always paints the result before the visual effect, even in cinematic mode.
+  function revealResult(){
+    doc.body.classList?.remove?.('cc-result-fx-pending');
+    card.hidden=false;
   }
 
   function figure(label,value,kind,type){
@@ -78,7 +72,7 @@
     if(parsed.heal!==null)body.appendChild(figure(parsed.potential?'SOINS POTENTIELS':'SOINS OBTENUS',parsed.heal,'heal','healing'));
     if(parsed.temp!==null)body.appendChild(figure('PV TEMPORAIRES',parsed.temp,'temp','temporary'));
     // Never claim an effect or HP delta was applied: only the underlying Companion can do that.
-    revealResult(parsed.damage!==null);root.clearTimeout(clock);clock=0;
+    revealResult();root.clearTimeout(clock);clock=0;
   }
   function activeSource(){
     for(const selector of sources){const el=doc.querySelector(selector);if(el)return el;}return null;
@@ -147,10 +141,8 @@
       ].filter(Boolean).join(' · '));
       body.appendChild(entry);
     }
-    let totalDamage=0;
     for(const part of action.damages||[]) {
       if(!Number.isFinite(part.amount)||part.amount<0)continue;
-      totalDamage+=part.amount;
       const type=root.RPGVisualTypes?.damage(part.type)?.id||normalizeType(part.type);
       const entry=figure(type?(damageLabels[type]):'DÉGÂTS',part.amount,'damage',type);
       const rolls=Array.isArray(part.dice)?part.dice.filter(Number.isFinite):[];
@@ -177,7 +169,7 @@
     // The ribbon observer runs in a later microtask. Mark this action's ribbon text
     // as already presented so it cannot replace the structured result.
     if(source)lastSignature=String(source.textContent||'').trim();
-    revealResult(totalDamage>0);root.clearTimeout(clock);clock=0;
+    revealResult();root.clearTimeout(clock);clock=0;
     return true;
   }
   root.CompanionResultFocus={show:(title,description)=>{if(!isSocial(title))show(title,read(description),description);},read,hide,semanticColors,normalizeType,showStructured};

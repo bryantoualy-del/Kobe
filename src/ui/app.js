@@ -56,7 +56,7 @@ function header(){
  </header>`;
 }
 
-window.CompanionResultFocusConfig.waitForFx=cinematicFx;
+// Kobe results are immediate in both FX modes.
 
 function renderTableControls(v=table?.status()){
  updateSharedBlessing(v);
@@ -172,6 +172,8 @@ function updateRibbon(result,type){
  if(!result.ok||result.replay)return;
   if(type==='preferences'){resultRibbon.hidden=true;return;}
   if(['notes','favorites','private-roll'].includes(type))return;
+  // A previous structured card must not hide the next action's native ribbon.
+  window.CompanionResultFocus?.hide?.();
   // An attack roll is not a confirmed hit: never reveal its pre-rolled damage.
   if(type==='spell-cast'&&result.state?.pendingResolutions?.some(item=>item.spellId==='fire-bolt'&&item.sourceId===result.events?.[0]?.id)){
     resultRibbon.hidden=true;
@@ -196,8 +198,10 @@ function updateRibbon(result,type){
 }
 store.subscribe(s=>{if(s.turn.startRevision!==state.turn.startRevision||s.turn.epoch!==state.turn.epoch||s.turn.combatId!==state.turn.combatId)comboHeal=false;state=s;document.dispatchEvent(new Event('kobe-mechanical-update'));if(!busy)render();});
 const make=(type,payload={})=>({id:'local-'+crypto.randomUUID(),actorId:'kobe',origin:'player',expectedRevision:state.revision,type,payload});
+let combatFxRevision=0;
 async function dispatch(type,payload){
   if(busy)return;
+  const fxRevision=++combatFxRevision;
   // A cast only rolls the attack; the corresponding resolution confirms a hit.
   const resolution=['spell-resolve','resolve'].includes(type)
     ? state.pendingResolutions.find(item=>item.id===payload?.id)
@@ -220,11 +224,17 @@ async function dispatch(type,payload){
         const effective=event.label?.match(/·\s*(\d+)\s+dégâts\s+\S+\s+effectifs/i);
         if(effective){
           const shown=window.CompanionResultFocus?.showStructured?.({
-            eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),
+            eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),resultFirst:true,
             damages:[{amount:Number(effective[1]),type:'fire'}]
           });
           if(shown)resultRibbon.hidden=true;
         }
+      }else if(event&&outcome==='miss'){
+        const shown=window.CompanionResultFocus?.showStructured?.({
+          eventId:event.id,title:'Trait de feu · Raté',resultFirst:true,
+          damages:[{amount:0,type:'fire'}]
+        });
+        if(shown)resultRibbon.hidden=true;
       }
     }
     // Show only dice already accepted by the engine; no reroll or second journal write.
@@ -265,14 +275,21 @@ async function dispatch(type,payload){
     busy=false;
     mount.inert=false;
     render();
-    if(combatFx)playCombatVfx(combatFx);
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      for(const [selector,color] of accents){
-        mount.querySelector(selector)?.animate(
-          [{filter:`brightness(1.6) drop-shadow(0 0 7px ${color})`},{filter:'none'}],
-          {duration:480,easing:'ease-out'}
-        );
-      }
+    // Every visual effect waits for the native/structured result to paint.
+    // No command, resource, dice or journal operation is delayed.
+    if(combatFx||accents.length){
+      requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+        if(fxRevision!==combatFxRevision)return;
+        if(combatFx)playCombatVfx(combatFx);
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          for(const [selector,color] of accents){
+            mount.querySelector(selector)?.animate(
+              [{filter:`brightness(1.6) drop-shadow(0 0 7px ${color})`},{filter:'none'}],
+              {duration:480,easing:'ease-out'}
+            );
+          }
+        }
+      },180)));
     }
   }
 }

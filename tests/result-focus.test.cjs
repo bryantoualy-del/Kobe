@@ -28,7 +28,7 @@ test('temporary DOM card displays amounts and closes without editing any history
  vm.runInNewContext(source,{window:w,document:doc,Date,MutationObserver:class{constructor(callback){mutation=callback}observe(){}}});
  sourceNode.textContent='Jet : 18 + 9 = 27 · 22 dégâts';mutation();
  assert.equal(body.children.length,1);const popup=body.children[0];
- assert.equal(popup.hidden,true);reveal();assert.equal(popup.hidden,false);
+ assert.equal(popup.hidden,false);assert.equal(reveal,undefined,'no FX reveal timer');
  const blocks=popup.children[2].children;
  assert.equal(blocks.length,2);assert.equal(blocks[0].children[1].textContent,'27');assert.equal(blocks[1].children[1].textContent,'22');
  w.CompanionResultFocus.hide();assert.equal(popup.hidden,true);
@@ -173,7 +173,7 @@ test('PASSIVE TOGGLE: Cogneur lourd does not render a result, actual dice do, jo
  sourceNode.textContent='Jet : 12 + 7 = 19 · 21 dégâts';
  mutation();
  assert.equal(page.children.length,1,'a real roll must produce one card');
- assert.equal(page.children[0].hidden,true,'damage result must wait for the FX lead-in');
+ assert.equal(page.children[0].hidden,false,'damage result must precede FX');
  assert.equal(page.children[0].children[2].children[0].children[1].textContent,'19');
  titleNode.textContent='Cogneur lourd';
  sourceNode.textContent='Cogneur lourd désactivé : -5 au toucher, +10 dégâts';
@@ -200,4 +200,40 @@ test('fire bolt attack is shown as structured d20 before the hit decision',()=>{
  assert.match(app,/attack:\{dice:\[pending\.natural\],bonus:9\+\(pending\.blessRoll\?\?0\),total:pending\.attackTotal\}/);
  assert.match(spell,/dialog\.close\(\);const result=await dispatch\('spell-resolve'/);
  assert.match(app,/damages:\[\{amount:Number\(effective\[1\]\),type:'fire'\}\]/);
+});
+
+
+test('Fire Bolt confirmed result is visible immediately even in cinematic mode',()=>{
+ class Node {
+  constructor(){this.children=[];this.hidden=false;this.textContent='';this.style={setProperty(){}};this.classList={add(){},toggle(){},remove(){}};}
+  append(...n){this.children.push(...n)}
+  appendChild(n){this.children.push(n);return n}
+  replaceChildren(...n){this.children=[...n]}
+  setAttribute(){}
+ }
+ const page=new Node(),doc={readyState:'complete',body:page,querySelector:()=>null,createElement:()=>new Node()};
+ let scheduled=0;
+ const win={document:doc,CompanionResultFocusConfig:{waitForFx:()=>true},setTimeout(){scheduled++;return 1},clearTimeout(){}};
+ vm.runInNewContext(source,{window:win});
+ for(const [i,title,amount] of [[1,'Touché',14],[2,'Critique',28],[3,'Raté',0]]){
+  assert.equal(win.CompanionResultFocus.showStructured({eventId:String(i),title:'Trait de feu · '+title,resultFirst:true,damages:[{amount,type:'fire'}]}),true);
+  assert.equal(page.children[0].hidden,false);
+  assert.equal(page.children[0].children[2].children[0].children[1].textContent,String(amount));
+ }
+ const otherActions=[
+  {eventId:'fireball',title:'Boule de feu',damages:[{amount:27,type:'fire'}]},
+  {eventId:'mockery',title:'Moquerie cruelle',damages:[{amount:5,type:'psychic'}]},
+  {eventId:'heal',title:'Mot de guérison',heals:[{kind:'healing',amount:9}]},
+  {eventId:'mantle',title:'Manteau d’inspiration',heals:[{kind:'temporary',amount:11}]},
+  {eventId:'kharvek',title:'Khar-Vek',heals:[{kind:'healing',amount:19}]}
+ ];
+ for(const action of otherActions){
+  assert.equal(win.CompanionResultFocus.showStructured(action),true);
+  assert.equal(page.children[0].hidden,false,action.title);
+ }
+ assert.equal(scheduled,0,'no result must wait for FX');
+ const app=fs.readFileSync(path.join(root,'src/ui/app.js'),'utf8');
+ assert.ok(app.indexOf('updateRibbon(r,type)')<app.indexOf('requestAnimationFrame(()=>requestAnimationFrame'));
+ assert.match(app,/if\(combatFx\|\|accents.length\)/);
+ assert.match(app,/if\(fxRevision!==combatFxRevision\)return;\s*if\(combatFx\)playCombatVfx\(combatFx\)/);
 });
