@@ -34,8 +34,7 @@
 body:has(#companion-result-focus:not([hidden])) #ribbon:not([hidden]) .rt,
 body:has(#companion-result-focus:not([hidden])) #ribbon:not([hidden]) .rb {display:none!important}
 
-/* Legacy damage ribbons remain hidden until the FX lead-in finishes. */
-body.cc-result-fx-pending :is(#ribbon,#resultRibbon,#kentaro-ribbon,#resultText,#lastResult,#rb){visibility:hidden!important;pointer-events:none!important}
+/* Results stay visible during the visual effects. */
 
 #companion-result-focus .crf-damage-value{display:flex;align-items:center;gap:6px}
 #companion-result-focus .rpg-damage-icon{width:28px;height:28px;flex:0 0 28px;object-fit:contain}
