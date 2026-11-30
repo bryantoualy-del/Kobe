@@ -24,6 +24,29 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = "http://127.0.0.1:" + server.address().port;
+const combatFx = 'canvas[data-effect], .kfx-v2, .kfx-localized';
+async function watchResultOrder(page, result, label) {
+  await page.evaluate(({ result, label, combatFx }) => {
+    window.resultOrder = null;
+    let firstResult;
+    function sample(now) {
+      const element = document.querySelector(result);
+      if (firstResult === undefined && element?.textContent.includes(label) &&
+          !element.hidden && element.checkVisibility({ visibilityProperty: true })) {
+        firstResult = now;
+      }
+      const effect = document.querySelector(combatFx);
+      if (effect) window.resultOrder = { firstResult, firstFx: now };
+      else requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  }, { result, label, combatFx });
+}
+async function assertResultFirst(page) {
+  await page.waitForFunction(() => window.resultOrder !== null);
+  const { firstResult, firstFx } = await page.evaluate(() => window.resultOrder);
+  assert(firstFx - firstResult >= 150, 'the result must have time to paint before the FX');
+}
 try {
   for (const [name, type] of [
     ["chromium", chromium],
@@ -91,7 +114,9 @@ try {
       await mkdir('screenshots',{recursive:true});
       await page.screenshot({path:'screenshots/'+name+'-spellbook-viewport.png'});
       await sheet.locator('[data-cast-level]').selectOption('4');
+      await watchResultOrder(page, '#ribbon', 'Boule de feu');
       await sheet.locator('[data-cast=fireball]').click();
+      await assertResultFirst(page);
       await page.locator('canvas[data-effect=fireball], .kfx-v2--fireball').waitFor();
       assert.equal(await page.locator('.kfx-localized').count(),0,'premium FX is the default');
       const fx = page.getByRole('button',{name:'FX cinématiques',exact:true});
@@ -124,6 +149,34 @@ try {
       assert.equal((await state()).hp.current,83);
       assert.deepEqual((await state()).combat.targets,[]);
       assert.equal(await page.locator('dialog[open],.spell-inline').count(),0);
+      await page.getByRole('tab',{name:'Sorts & pouvoirs',exact:true}).click();
+      await page.locator('[data-book-select=fire-bolt]').click();
+      for (const [die, decision, label] of [
+        ['12', 'Touché', 'Trait de feu · Touché'],
+        ['1', 'Raté', 'Trait de feu · Raté'],
+        ['20', 'Critique', 'Trait de feu · Critique'],
+      ]) {
+        await next();
+        await page.locator(combatFx).waitFor({ state: 'detached' });
+        if (decision === 'Raté') await fx.click();
+        if (decision === 'Critique') await fx.click();
+        const bolt = page.locator('[data-spell-detail-id=fire-bolt]');
+        await bolt.locator('.attack-options summary').click();
+        await bolt.locator('#signature-dice').fill(die);
+        await bolt.locator('[data-cast=fire-bolt]').click();
+        const hit = page.locator('.hit-box[open]');
+        await hit.waitFor();
+        assert.equal(await page.locator(combatFx).count(), 0);
+        assert.equal(await page.locator('#companion-result-focus .crf-damage').count(), 0);
+        await watchResultOrder(page, decision === 'Raté' ? '#ribbon' : '#companion-result-focus', label);
+        await hit.getByRole('button', { name: decision, exact: true }).click();
+        await assertResultFirst(page);
+        if (decision !== 'Raté') {
+          assert.equal(await page.locator('#companion-result-focus .crf-damage span').innerText(), 'FEU');
+        } else {
+          await page.locator('.kfx-localized').waitFor();
+        }
+      }
       if(name==='chromium'){await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();}
       await page.getByRole('tab',{name:'Sorts & pouvoirs',exact:true}).click();
       await page.locator('.spell-slots > summary').waitFor();

@@ -1,5 +1,5 @@
 import {conditionButton, openConditions} from './condition-ui.js';
-import {playCombatVfx,vfxForCommand,cinematicFx,setCinematicFx} from './kobe-vfx.js';
+import {playCombatVfx,stopKobeVfx,vfxForCommand,cinematicFx,setCinematicFx} from './kobe-vfx.js';
 import {canAct} from '../kobe/combat.js';
 import {supportCockpit,comboAvailability,ardentStage} from './support-ui.js';
 import {initJournal} from '../companion/journal.js';
@@ -56,7 +56,7 @@ function header(){
  </header>`;
 }
 
-window.CompanionResultFocusConfig.waitForFx=cinematicFx;
+window.CompanionResultFocusConfig.waitForFx=()=>false;
 
 function renderTableControls(v=table?.status()){
  updateSharedBlessing(v);
@@ -166,12 +166,17 @@ function render(){
  if(lastRoll)lastRoll.textContent=state.journal.findLast(event=>event.sourceId==='private-roll')?.label??'';
 }
 const resultRibbon=document.getElementById('ribbon');
+const RESULT_LEAD_MS=300;
+let resultSequence=0;
 resultRibbon.querySelector('[data-ribbon-close]').onclick=()=>{resultRibbon.hidden=true;};
 resultRibbon.querySelector('[data-ribbon-undo]').onclick=async()=>{if(state.undo?.commandId===resultRibbon.dataset.command)await dispatch('undo',{commandId:state.undo.commandId});};
 function updateRibbon(result,type){
  if(!result.ok||result.replay)return;
-  if(type==='preferences'){resultRibbon.hidden=true;return;}
   if(['notes','favorites','private-roll'].includes(type))return;
+  resultSequence++;
+  stopKobeVfx();
+  window.CompanionResultFocus?.hide?.();
+  if(type==='preferences'){resultRibbon.hidden=true;return;}
   // An attack roll is not a confirmed hit: never reveal its pre-rolled damage.
   if(type==='spell-cast'&&result.state?.pendingResolutions?.some(item=>item.spellId==='fire-bolt'&&item.sourceId===result.events?.[0]?.id)){
     resultRibbon.hidden=true;
@@ -213,9 +218,9 @@ async function dispatch(type,payload){
     updateRibbon(r,type);
     // The hit/miss decision owns damage presentation, never the preceding attack roll.
     if(r.ok&&!r.replay&&type==='spell-resolve'&&resolution?.spellId==='fire-bolt'){
-      window.CompanionResultFocus?.hide?.();
       const event=r.events?.at(-1);
       const outcome=payload?.result;
+      if(outcome==='miss')resultRibbon.querySelector('.rb').textContent='Trait de feu · Raté';
       if(event&&['hit','critical'].includes(outcome)){
         const effective=event.label?.match(/·\s*(\d+)\s+dégâts\s+\S+\s+effectifs/i);
         if(effective){
@@ -256,8 +261,7 @@ async function dispatch(type,payload){
            (type==='spell-cast'&&stage==='complete'&&previousArdentStage==='fireball')){
           accents.push(['.ardent-combo','#e5b963']);
         }
-        const effect=vfxForCommand(type,resolution?{...payload,spellId:resolution.spellId,kind:resolution.kind}:payload);
-        combatFx=effect;
+        combatFx=vfxForCommand(type,resolution?{...payload,spellId:resolution.spellId,kind:resolution.kind}:payload);
       }
     }
     return r;
@@ -265,16 +269,24 @@ async function dispatch(type,payload){
     busy=false;
     mount.inert=false;
     render();
-    if(combatFx)playCombatVfx(combatFx);
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      for(const [selector,color] of accents){
-        mount.querySelector(selector)?.animate(
-          [{filter:`brightness(1.6) drop-shadow(0 0 7px ${color})`},{filter:'none'}],
-          {duration:480,easing:'ease-out'}
-        );
-      }
-    }
+    if(combatFx||accents.length)playAfterResult(combatFx,accents);
   }
+}
+function playAfterResult(effect,accents){
+ const sequence=resultSequence;
+ // Let the result and any observer-rendered card paint before starting the FX lead-in.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+  if(sequence!==resultSequence||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const card=document.getElementById('companion-result-focus');
+  if(resultRibbon.hidden&&(!card||card.hidden))return;
+  if(effect)playCombatVfx(effect);
+  for(const [selector,color] of accents){
+   mount.querySelector(selector)?.animate(
+     [{filter:`brightness(1.6) drop-shadow(0 0 7px ${color})`},{filter:'none'}],
+     {duration:480,easing:'ease-out'}
+   );
+  }
+ },RESULT_LEAD_MS)));
 }
 function quickRest(kind){
  const long=kind==='long';
