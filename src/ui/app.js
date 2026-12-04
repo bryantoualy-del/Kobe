@@ -280,8 +280,6 @@ async function dispatch(type,payload){
            (type==='spell-cast'&&stage==='complete'&&previousArdentStage==='fireball')){
           accents.push(['.ardent-combo','#e5b963']);
         }
-        const effect=vfxForCommand(type,resolution?{...payload,spellId:resolution.spellId,kind:resolution.kind}:payload);
-        combatFx=effect;
       }
     }
     return r;
