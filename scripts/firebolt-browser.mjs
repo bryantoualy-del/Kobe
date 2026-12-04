@@ -97,7 +97,7 @@ try{
  await page.locator('[data-spell-filter=Offensif]').click();
  await page.locator('[data-book-select=fireball]').click();
  await page.locator('[data-spell-detail-id=fireball] [data-cast=fireball]').click();
- await page.locator('#ribbon:not([hidden])').getByText(/dégâts bruts/i).waitFor();
+ await page.locator('#ribbon:not([hidden])').getByText(/feu bruts/i).waitFor();
  const canvas=page.locator('canvas[data-effect=fireball]');
  await canvas.waitFor({state:'attached'});
  assert.deepEqual(await canvas.evaluate(c=>[c.width,c.height]),[720,500]);
