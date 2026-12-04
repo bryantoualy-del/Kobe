@@ -221,8 +221,8 @@ void main(){
  color+=vec3(1.,.74,.34)*(seed*.85+ignitionCore*.97);
  float rim=exp(-square((r-radius-(turbulence-.5)*.013)/.012))*step(.09,age)*exp(-waveAge*4.6);
  color+=vec3(1.,.36,.07)*rim*.28;
- for(int i=0;i<62;i++){
-  float id=float(i);
+ for(int i=0;i<46;i++){
+  float id=floor(float(i)*62./46.);
   float ra=hash(vec2(id,2.)),rb=hash(vec2(id,7.)),rc=hash(vec2(id,11.));
   float angle=ra*6.2831853;
   vec2 ray=vec2(cos(angle),sin(angle));
@@ -243,6 +243,11 @@ void main(){
  float smokeMask=(1.-smoothstep(.05,.46,r))*smoothstep(.48,.83,ashNoise);
  color=mix(color,vec3(.18,.122,.10),ash*smokeMask*.51);
  color*=1.-smoothstep(1.45,1.75,time);
+ float peak=max(max(color.r,color.g),color.b);
+ if(peak>.68){
+  float mapped=.68+.26*(1.-exp(-(peak-.68)/.26));
+  color*=mapped/peak;
+ }
  emit(color);
 }
 `;

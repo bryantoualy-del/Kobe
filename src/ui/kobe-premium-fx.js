@@ -67,7 +67,7 @@ function liveDisplacement(kind){
  return {
   draw(time){
    const age=time-(kind==='fireball'?.58:.35);
-   const scale=age>0&&age<.56?Math.sin(Math.PI*age/.56)*Math.exp(-age*2.5)*(kind==='fireball'?20:11):0;
+   const scale=age>0&&age<.56?Math.sin(Math.PI*age/.56)*Math.exp(-age*2.5)*(kind==='fireball'?12:11):0;
    wave.setAttribute('scale',String(scale));
    for(const panel of panels)panel.classList.toggle('kobe-premium-refract',scale>0);
   },
@@ -82,7 +82,7 @@ export function stopPremiumFx(){
  stopCurrent?.();
 }
 
-export function playPremiumFx(kind){
+export function playPremiumFx(kind,onFinish){
  const spec=effects[kind];
  if(!Object.hasOwn(effects,kind)||!spec)return false;
  stopPremiumFx();
@@ -92,7 +92,8 @@ export function playPremiumFx(kind){
  if(!renderer||renderer.gl.isContextLost())return false;
  const [shape,tint,duration]=spec;
  const {canvas,gl,uniforms}=renderer;
- const ratio=Math.min(1,860/Math.max(innerWidth,innerHeight));
+ const maxEdge=kind==='fireball'?720:860;
+ const ratio=Math.min(1,maxEdge/Math.max(innerWidth,innerHeight));
  canvas.width=Math.max(1,Math.round(innerWidth*ratio));
  canvas.height=Math.max(1,Math.round(innerHeight*ratio));
  canvas.dataset.effect=kind;
@@ -116,6 +117,7 @@ export function playPremiumFx(kind){
   canvas.remove();
   if(displacement)displacement.close();
   stopCurrent=null;
+  onFinish?.();
  }
  // The timeout also removes the overlay if animation frames are throttled in the background.
  const timeout=setTimeout(close,duration*1000+100);

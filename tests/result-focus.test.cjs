@@ -203,7 +203,7 @@ test('fire bolt attack is shown as structured d20 before the hit decision',()=>{
 });
 
 
-test('Fire Bolt confirmed result is visible immediately even in cinematic mode',()=>{
+test('Generic result cards render when requested, even in cinematic mode',()=>{
  class Node {
   constructor(){this.children=[];this.hidden=false;this.textContent='';this.style={setProperty(){}};this.classList={add(){},toggle(){},remove(){}};}
   append(...n){this.children.push(...n)}
@@ -231,7 +231,7 @@ test('Fire Bolt confirmed result is visible immediately even in cinematic mode',
   assert.equal(win.CompanionResultFocus.showStructured(action),true);
   assert.equal(page.children[0].hidden,false,action.title);
  }
- assert.equal(scheduled,0,'no result must wait for FX');
+ assert.equal(scheduled,0,'the card renderer does not schedule animation waits');
  const app=fs.readFileSync(path.join(root,'src/ui/app.js'),'utf8');
  assert.ok(app.indexOf('updateRibbon(r,type)')<app.indexOf('requestAnimationFrame(()=>requestAnimationFrame'));
  assert.match(app,/if\(combatFx\|\|accents.length\)/);

@@ -14,6 +14,13 @@ const self={};
 runInNewContext(await readFile(join(dir,'offline-shell.js'),'utf8'),{self});
 for(const path of files.filter(p=>p!=='sw.js'))assert(Object.hasOwn(self.KobeShellAssets,path),'non précaché '+path);
 assert(sw.includes('Object.keys(self.KobeShellAssets)'));
+for(const path of ['src/ui/app.js','src/ui/spell-ui.js','src/ui/kobe-vfx.js','src/ui/kobe-premium-fx.js','src/ui/kobe-premium-shader.js']){
+ const [,compressed,data]=self.KobeShellAssets[path];
+ assert.equal(compressed,true,path);
+ assert.deepEqual(gunzipSync(Buffer.from(data,'base64')),await readFile(join(dir,path)),path+' cache hors ligne');
+}
+assert.match(sw,/^ await cache\.addAll\(essentials/m,'Le précache doit être exécuté, pas commenté');
+
 const manifestPath='site.webmanifest';
 const manifest=JSON.parse(await readFile(join(dir,manifestPath),'utf8'));
 assert.equal(manifest.display,'standalone');

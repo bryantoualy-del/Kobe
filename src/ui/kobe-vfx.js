@@ -26,7 +26,7 @@ export function setCinematicFx(value){
  try{globalThis.localStorage?.setItem(FX_MODE,String(value));}catch{}
 }
 const REDUCED='(prefers-reduced-motion: reduce)';
-let active=null,cleanupTimer=null,styleReady=false;
+let active=null,cleanupTimer=null,onLegacyFinish,styleReady=false;
 const isBrowser=()=>typeof document!=='undefined'&&typeof window!=='undefined';
 function enabled(){
  if(!isBrowser())return false;
@@ -64,12 +64,12 @@ export function vfxForCommand(type,payload={}){
  return Object.hasOwn(actionEffects,type)?actionEffects[type]:null;
 }
 
-export function playCombatVfx(kind){
+export function playCombatVfx(kind,onFinish){
  if(!enabled())return false;
  stopKobeVfx();
- if(cinematicFx()&&playPremiumFx(kind))return true;
+ if(cinematicFx()&&playPremiumFx(kind,onFinish))return true;
  const fallback=legacyEffects[kind]??kind;
- return playKobeVfx(fallback,{localized:!cinematicFx()||kind==='firebolt-miss'});
+ return playKobeVfx(fallback,{localized:!cinematicFx()||kind==='firebolt-miss',onFinish});
 }
 
 function installStyle(){
@@ -268,14 +268,15 @@ export function stopKobeVfx(){
  stopPremiumFx();
  if(cleanupTimer!==null){clearTimeout(cleanupTimer);cleanupTimer=null;}
  active?.remove();active=null;
+ const finish=onLegacyFinish;onLegacyFinish=undefined;finish?.();
 }
-export function playKobeVfx(kind,{intensity='normal',localized=false}={}){
+export function playKobeVfx(kind,{intensity='normal',localized=false,onFinish}={}){
  // Old gallery identifiers remain readable but use the exact standard healing FX.
  if(['kharvek','rally','survivors'].includes(kind))kind='heal';
  const theme=THEMES[kind];if(!theme||!enabled())return false;
  try{if(intensity==='normal')intensity=localStorage.getItem('kobe-vfx-intensity')||'normal';}catch{}
  if(!['subtle','normal','spectacular'].includes(intensity))intensity='normal';
- installStyle();stopKobeVfx();
+ installStyle();stopKobeVfx();onLegacyFinish=onFinish;
  const root=document.createElement('div');
  if(localized){
   root.className='kfx-localized';
