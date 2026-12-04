@@ -76,6 +76,8 @@ try{
   const card=page.locator('#companion-result-focus:not([hidden])');
   await card.locator('.crf-damage').waitFor();
   assert.match(await card.locator('.crf-title').innerText(),new RegExp(options.label+'$'));
+  // Leave the page idle long enough to catch a wrongly scheduled follow-up FX.
+  await page.waitForTimeout(650);
   const trace=await page.evaluate(()=>window.fxTrace.map(JSON.parse));
   const result=trace.findIndex(step=>step.damage);
   const effect=trace.findIndex(step=>step.fx);
@@ -84,6 +86,7 @@ try{
    assert.ok(effect>=0&&effect<result,JSON.stringify(trace));
    assert.equal(trace[effect].fx,options.discrete?'discrete':options.fx);
    assert.equal(trace[result].fx,null,JSON.stringify(trace));
+   assert.equal(trace.filter(step=>step.fx).length,1,JSON.stringify(trace));
    assert.ok(trace.slice(0,result).every(step=>!step.damage));
   }else assert.equal(effect,-1);
   console.log(options.label, options.offline?'hors ligne':options.resume?'reprise en FX discrets':options.reduced?'animations réduites':'Combat', 'PASS');
