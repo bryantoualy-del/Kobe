@@ -198,6 +198,27 @@ function updateRibbon(result,type){
 }
 store.subscribe(s=>{if(s.turn.startRevision!==state.turn.startRevision||s.turn.epoch!==state.turn.epoch||s.turn.combatId!==state.turn.combatId)comboHeal=false;state=s;document.dispatchEvent(new Event('kobe-mechanical-update'));if(!busy)render();});
 const make=(type,payload={})=>({id:'local-'+crypto.randomUUID(),actorId:'kobe',origin:'player',expectedRevision:state.revision,type,payload});
+function showFireBoltResult(r,type,outcome){
+ updateRibbon(r,type);
+ window.CompanionResultFocus?.hide?.();
+ const event=r.events?.at(-1);
+ if(event&&['hit','critical'].includes(outcome)){
+   const effective=event.label?.match(/·\s*(\d+)\s+dégâts\s+\S+\s+effectifs/i);
+   if(effective){
+     const shown=window.CompanionResultFocus?.showStructured?.({
+       eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),
+       damages:[{amount:Number(effective[1]),type:'fire'}]
+     });
+     if(shown)resultRibbon.hidden=true;
+   }
+ }else if(event&&outcome==='miss'){
+   const shown=window.CompanionResultFocus?.showStructured?.({
+     eventId:event.id,title:'Trait de feu · Raté',
+     damages:[{amount:0,type:'fire'}]
+   });
+   if(shown)resultRibbon.hidden=true;
+ }
+}
 let combatFxRevision=0;
 async function dispatch(type,payload){
   if(busy)return;
@@ -214,28 +235,21 @@ async function dispatch(type,payload){
   busy=true;mount.inert=true;
   try{
     const r=await store.dispatch(make(type,payload));
-    updateRibbon(r,type);
-    // The hit/miss decision owns damage presentation, never the preceding attack roll.
-    if(r.ok&&!r.replay&&type==='spell-resolve'&&resolution?.spellId==='fire-bolt'){
+    const effect=r.ok&&!r.replay
+      ? vfxForCommand(type,resolution?{...payload,spellId:resolution.spellId,kind:resolution.kind}:payload)
+      : null;
+    // Keep the accepted roll and its damage separate until the selected animation ends.
+    if(type==='spell-resolve'&&resolution?.spellId==='fire-bolt'&&effect){
       window.CompanionResultFocus?.hide?.();
-      const event=r.events?.at(-1);
-      const outcome=payload?.result;
-      if(event&&['hit','critical'].includes(outcome)){
-        const effective=event.label?.match(/·\s*(\d+)\s+dégâts\s+\S+\s+effectifs/i);
-        if(effective){
-          const shown=window.CompanionResultFocus?.showStructured?.({
-            eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),resultFirst:true,
-            damages:[{amount:Number(effective[1]),type:'fire'}]
-          });
-          if(shown)resultRibbon.hidden=true;
-        }
-      }else if(event&&outcome==='miss'){
-        const shown=window.CompanionResultFocus?.showStructured?.({
-          eventId:event.id,title:'Trait de feu · Raté',resultFirst:true,
-          damages:[{amount:0,type:'fire'}]
-        });
-        if(shown)resultRibbon.hidden=true;
-      }
+      resultRibbon.hidden=true;
+      await new Promise(resolve=>{
+        try{if(!playCombatVfx(effect,resolve))resolve();}
+        catch{resolve();}
+      });
+      showFireBoltResult(r,type,payload.result);
+    }else{
+      updateRibbon(r,type);
+      combatFx=effect;
     }
     // Show only dice already accepted by the engine; no reroll or second journal write.
     if(r.ok&&!r.replay&&(type==='kharvek-power'||(type==='mantle'&&payload?.survivors===true))){
@@ -275,8 +289,7 @@ async function dispatch(type,payload){
     busy=false;
     mount.inert=false;
     render();
-    // Every visual effect waits for the native/structured result to paint.
-    // No command, resource, dice or journal operation is delayed.
+    // Other effects still follow their result; Table Libre keeps its raw damage announcement.
     if(combatFx||accents.length){
       requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
         if(fxRevision!==combatFxRevision)return;

@@ -230,7 +230,7 @@ export function handleBookClick(state, target) {
   return true;
 }
 
-function show(title, body, onSubmit, anchor) {
+function show(title, body, onSubmit, anchor, {dismissWhileSubmitting=false}={}) {
   const d = document.createElement(anchor ? "section" : "dialog");
   d.className = "combat-dialog spell-dialog";
   d.innerHTML = `<form><h2>${esc(title)}</h2>${body}<p role="alert" class="form-error"></p><div class="actions">${onSubmit ? '<button type="submit" class="primary">Confirmer</button>' : ""}<button type="button" data-cancel>${onSubmit ? "Annuler" : "Fermer"}</button></div></form>`;
@@ -251,14 +251,25 @@ function show(title, body, onSubmit, anchor) {
       for (const el of d.querySelectorAll("[type=checkbox]"))
         if (el.name !== "target") p[el.name] = el.checked;
       p.targetIds = f.getAll("target");
+      if(dismissWhileSubmitting){
+        d.onclose=null;
+        d.close();
+      }
       const r = await onSubmit(p);
-      if (r?.ok) d.close();
+      if (r?.ok) {
+        if(dismissWhileSubmitting)d.remove();
+        else d.close();
+      }
       else
         d.querySelector(".form-error").textContent =
           r?.message ?? "Commande refusée.";
     } catch (e) {
       d.querySelector(".form-error").textContent = e.message;
     } finally {
+      if(dismissWhileSubmitting&&d.isConnected&&!d.open){
+        d.showModal();
+        d.onclose=()=>{if(!d.open)d.remove();};
+      }
       submit.disabled = false;
     }
   };
@@ -334,7 +345,7 @@ export function openSpellResolve(id, s, dispatch) {
   const r = s.pendingResolutions.find((r) => r.id === id),
     spell = spellById(r.spellId);
   let fields =
-    `<p>${esc(s.combat.targets.find((t) => t.id === r.targetIds[0])?.name ?? r.targetIds[0])} · ${spell.attack ? "Attaque " + r.attackTotal + " (d20 " + r.natural + ")" : spell.save + " DD17"} · ${r.amount ?? 0} dégâts bruts</p>` +
+    `<p>${esc(s.combat.targets.find((t) => t.id === r.targetIds[0])?.name ?? r.targetIds[0])} · ${spell.attack ? "Attaque " + r.attackTotal + " (d20 " + r.natural + ")" : spell.save + " DD17"}${spell.attack ? "" : ` · ${r.amount ?? 0} dégâts bruts`}</p>` +
     select(
       "result",
       "Résultat annoncé par le MJ",
@@ -382,7 +393,7 @@ export function openSpellResolve(id, s, dispatch) {
     if (spell.attack && p.result === "critical")
       p.rolls = readRolls(p.rolls, ...diceFor(spell, r.level, true));
     return dispatch("spell-resolve", p);
-  });
+  }, undefined, {dismissWhileSubmitting:spell.id==="fire-bolt"});
 }
 export function openSpellControl(mode, s, dispatch) {
   if (mode.startsWith("slot:")) {
