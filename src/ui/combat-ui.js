@@ -62,7 +62,7 @@ export function socialPanel(s){return `<h3 class="power-heading">${powerGlyph('p
 export function openCombatForm(action,s,dispatch,table){
  if(action==='move')return dispatch('move',{meters:s.economy.movementRemaining});
  if(action==='inspiration'&&table?.connected&&table.room&&!table.stale){
-  const allies=table.group.filter(actor=>['rufus','kentaro'].includes(actor.companionId)&&actor.health?.current>0&&!actor.inspired);
+  const allies=table.group.filter(actor=>['rufus','kentaro','wonq'].includes(actor.companionId)&&actor.health?.current>0&&!actor.inspired);
   if(allies.length){
    const picker=document.createElement('dialog');
    picker.className='combat-dialog';
