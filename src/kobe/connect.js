@@ -24,7 +24,7 @@ export function publicGroup(rows) {
       const blessing=r.conditions?.find?.(c=>c.origin==='rpg-table-blessing'&&typeof c.effectId==='string');
       if(blessing)row.blessing=blessing.effectId.slice(0,200);
     }
-    if(['rufus','kentaro'].includes(r.companionId)){
+    if(['rufus','kentaro','wonq'].includes(r.companionId)){
       if(typeof r.usedInspiration==='string')row.usedInspiration=r.usedInspiration;
       row.inspired=(Array.isArray(r.conditions)?r.conditions:[]).some(c=>c.origin==='rpg-table-inspiration');
     }

@@ -54,7 +54,7 @@ export function combatCommand(s,c){
  case 'target-save': {need(txt(p.id)&&p.id!=='kobe'&&txt(p.name)&&['ally','enemy'].includes(p.side),'Nom/cible invalide.');const old=b.targets.find(t=>t.id===p.id);const t={...old,id:p.id,name:p.name,side:p.side,temp:p.temp??null,reaction:p.reaction??null};if(t.hp&&p.temp!==null&&p.temp!==undefined)t.hp.temp=p.temp;if(old)Object.assign(old,t);else b.targets.push(t);label=`Suivi local : ${t.name} (aucune connexion)`;break;}
  case 'inspiration':{
  if(p.sharedTarget!==undefined){
-  audible();need(p.table===true&&['rufus','kentaro'].includes(p.sharedTarget)&&/^[\w-]{6,32}$/.test(p.room)&&Number.isSafeInteger(p.expiresAt),'Bénéficiaire invalide.');
+  audible();need(p.table===true&&['rufus','kentaro','wonq'].includes(p.sharedTarget)&&/^[\w-]{6,32}$/.test(p.room)&&Number.isSafeInteger(p.expiresAt),'Bénéficiaire invalide.');
   need(!s.effects.some(e=>e.kind==='inspiration'&&e.sharedTarget===p.sharedTarget&&e.room===p.room&&e.expiresAt>p.expiresAt-600000&&e.id!==p.usedInspiration),'Ce joueur possède déjà un d10.');
   targetIds=[p.sharedTarget];spend('bonusAvailable','inspiration');
   s.effects=s.effects.filter(e=>e.kind!=='inspiration'||e.sharedTarget!==p.sharedTarget||e.room!==p.room);
