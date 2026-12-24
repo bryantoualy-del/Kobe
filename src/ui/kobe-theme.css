@@ -967,30 +967,56 @@ body {
 }
 
 @media (min-width:960px) and (min-height:540px) and (orientation:landscape) {
-  /* Let the actual header and toolbars determine the space left above the dock. */
-  .app.shell:has(>.grimoire) {
+  .app:has(>.support-cockpit) > .footer {display:none}
+}
+
+@media (min-width:960px) and (min-height:480px) and (orientation:landscape) {
+  /* Put the dock in the landscape layout so its actual height is reserved. */
+  .app.shell:has(>.grimoire,>.social-content) {
     display:flex;
-    flex-direction:column;
-    min-height:100dvh;
-    height:100dvh;
-    padding-bottom:calc(70px + env(safe-area-inset-bottom))!important;
-  }
-  .app:has(>.grimoire) > :not(.grimoire) {flex-shrink:0}
-  .app:has(>.grimoire,>.support-cockpit) > .footer {display:none}
-  .app > .grimoire {
-    display:flex;
-    flex:1 1 auto;
     flex-direction:column;
     min-height:0;
+    height:100dvh;
+    padding-bottom:0!important;
+  }
+  .app:has(>.grimoire,>.social-content) > .turn-dock {
+    position:static!important;
+    flex-shrink:0;
+  }
+  .app:has(>.grimoire,>.social-content) > .footer {display:none}
+  .app > :is(.grimoire,.social-content) {
+    flex:1 1 0;
+    min-height:0;
+  }
+  .app > .grimoire {
+    display:flex;
+    flex-direction:column;
   }
   .grimoire > :not(.grimoire-grid) {flex-shrink:0}
-  .app .grimoire > h2 {font-size:clamp(24px,2.75vw,34px);margin-bottom:4px}
+  .app .grimoire > h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .app .grimoire {padding-block:4px}
+  .app .grimoire-tools,.app .grimoire-filters {margin-block:2px}
   .app .grimoire-grid {
-    flex:1 1 auto;
-    min-height:200px;
+    flex:1 1 0;
+    min-height:0;
     align-items:stretch;
     grid-template-rows:minmax(0,1fr);
   }
+  .social-content {overflow-y:auto;overscroll-behavior:contain}
+  .social-top {display:flex;align-items:center;gap:8px}
+  .social-top > .combat-subtabs {flex:1}
+  .social-top .cc-dice-settings {margin:0}
+  .social-top .cc-dice-settings button {min-height:44px}
+  .app .social-content #v3-root > h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .app .social-content #v3-root {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+    column-gap:8px;
+    padding-block:4px;
+  }
+  .app .social-content #v3-root > :not(.social-switch,.social-modebar) {grid-column:1/-1}
+  .app .social-content #v3-root :is(.social-switch,.social-modebar) button {padding-inline:6px}
+  .app .social-content #v3-root :is(.social-switch,.social-modebar) {margin-block:3px}
   .app :is(.grimoire-level-tabs,.grimoire-list) {
     max-height:none;
     min-height:0;
@@ -1017,6 +1043,9 @@ body {
   .grimoire-controls {border-top:1px solid #795138;padding:3px 5px 0}
   .grimoire-controls .grimoire-ready {margin:0 0 3px}
 
+}
+
+@media (min-width:960px) and (min-height:540px) and (orientation:landscape) {
   .app .turn-lane,.app .ardent-combo {padding:9px}
   .app .turn-lane header {margin-bottom:5px}
   .app .turn-commands {gap:5px}
