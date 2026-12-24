@@ -43,6 +43,7 @@ vec3 bolt(vec2 uv,vec2 aspect){
  float heat=bar(across+(drift-.5)*spread*.52,spread);
  vec3 fire=vec3(1.,.63,.24)*bar(across,.0043)*.96+vec3(1.,.17,.014)*heat*.63;
  color+=travel*(fire*tail+vec3(1.,.44,.062)*oval(q,vec2(.062,.025))*.52);
+ color+=travel*vec3(1.,.88,.68)*oval(q,vec2(.014,.007))*.68;
  float age=max(0.,time-arrive);
  if(missed){
    float haze=oval((uv-vec2(.96,.59))*aspect,vec2(.105,.032));
@@ -52,14 +53,16 @@ vec3 bolt(vec2 uv,vec2 aspect){
  float impact=step(arrive,time);
  float radius=length(p);
  float flash=oval(p,critical?vec2(.115,.13):vec2(.078,.081))*exp(-age*18.);
- color+=impact*flash*vec3(1.,.58,.23)*1.3;
+ color+=impact*flash*vec3(1.,.58,.23)*.87;
+ float impactCore=oval(p,critical?vec2(.042,.046):vec2(.026,.029))*exp(-age*24.);
+ color+=impact*impactCore*vec3(1.,.94,.80)*(critical?1.18:.82);
  float ring=bar(radius-(.018+age*.20),.005)*exp(-age*7.)*impact;
  color+=ring*vec3(1.,.31,.056)*.60;
  if(critical){
    vec2 branchA=vec2(-.065,.107)*smoothstep(0.,.17,age);
    vec2 branchB=vec2(.097,.082)*smoothstep(0.,.17,age);
    float crack=max(bar(segment(p,vec2(0),branchA+vec2(.0001)),.003),bar(segment(p,vec2(0),branchB+vec2(.0001)),.004));
-   color+=vec3(1.,.78,.43)*crack*impact*range(age,.015,.29)*exp(-age*3.7);
+   color+=vec3(1.,.86,.62)*crack*impact*range(age,.015,.29)*exp(-age*3.7);
  }
  for(int i=0;i<26;i++){
    float id=float(i),a=hash(vec2(id,34.))*6.283185,v=.12+hash(vec2(id,9.))*.43;
@@ -217,7 +220,12 @@ void main(){
  float ignitionCore=hit*exp(-age*13.)*exp(-square(r/(.056+.26*min(age,.19))));
  float emberGlow=charge*exp(-r*14.)*.37+ignition*cooling*exp(-r*5.)*.53;
  color=vec3(1.,.19,.015)*emberGlow;
- color=mix(color,flame,min(.97,density));
+ // Soften the outer cloud as it cools while keeping the ignition and sparks bright.
+ float coolingEdge=smoothstep(.15,.55,age)*smoothstep(cloudSize*.34,cloudSize*.95,r);
+ float luminance=dot(flame,vec3(.2126,.7152,.0722));
+ flame=mix(flame,vec3(luminance),coolingEdge*.28);
+ color*=1.-coolingEdge*.40;
+ color=mix(color,flame,min(.97,density*(1.-coolingEdge*.25)));
  color+=vec3(1.,.74,.34)*(seed*.85+ignitionCore*.97);
  float rim=exp(-square((r-radius-(turbulence-.5)*.013)/.012))*step(.09,age)*exp(-waveAge*4.6);
  color+=vec3(1.,.36,.07)*rim*.28;
