@@ -60,7 +60,10 @@ try{
    await page.locator('[data-spell-detail-id=fire-bolt] [data-cast=fire-bolt]').click();
   }
   await page.locator('.hit-box[open]').waitFor();
-  assert.equal(await page.locator('#companion-result-focus:not([hidden]) .crf-damage').count(),0);
+  assert.equal(await page.locator('#companion-result-focus:not([hidden])').count(),0);
+  assert.equal(await page.locator('#ribbon:not([hidden])').count(),0);
+  const castLabel=await page.evaluate(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.journal.at(-1).label);
+  assert.doesNotMatch(castLabel,/feu bruts|dégâts/);
   assert.equal((await page.evaluate(()=>window.fxTrace.map(JSON.parse))).some(step=>step.fx),false);
   if(options.resume){
    await page.keyboard.press('Escape');
@@ -100,12 +103,15 @@ try{
  await page.locator('[data-spell-filter=Offensif]').click();
  await page.locator('[data-book-select=fireball]').click();
  await page.locator('[data-spell-detail-id=fireball] [data-cast=fireball]').click();
- await page.locator('#companion-result-focus:not([hidden]) .crf-damage').waitFor();
- assert.match(await page.locator('#ribbon .rb').textContent(),/DD17.*feu bruts/i);
+ const damage=page.locator('#companion-result-focus:not([hidden]) .crf-damage');
  const canvas=page.locator('canvas[data-effect=fireball]');
  await canvas.waitFor({state:'attached'});
  assert.deepEqual(await canvas.evaluate(c=>[c.width,c.height]),[720,500]);
+ assert.equal(await damage.count(),0);
+ assert.equal(await page.locator('#ribbon:not([hidden])').count(),0);
  await canvas.waitFor({state:'detached'});
+ await damage.waitFor();
+ assert.match(await page.locator('#ribbon .rb').textContent(),/DD17.*feu bruts/i);
  assert.equal(await page.locator('dialog[open]').count(),0);
  await context.close();
  console.log('Boule de feu Table Libre : annonce, WebGL allégé et fin du FX PASS');

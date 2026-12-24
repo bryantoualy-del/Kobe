@@ -321,7 +321,7 @@ export function spellCommand(s, c) {
               : null,
           });
         rolls = [...rolls, ...(p.attackRolls ?? [])];
-        label = `${spell.name} N${level} · ${spell.attack ? `attaque ${natural}+9 = ${natural + 9}` : spell.save + " DD17"} · ${amount ? amount + " " + spell.damageType + " bruts · " : ""}${p.table===true?'à annoncer à la table':targetIds.length+' résultat(s) MJ attendu(s)'}`;
+        label = `${spell.name} N${level} · ${spell.attack ? `attaque ${natural}+9${blessRoll ? "+" + blessRoll : ""} = ${natural + 9 + blessRoll}` : spell.save + " DD17"} · ${amount && !spell.attack ? amount + " " + spell.damageType + " bruts · " : ""}${p.table===true?'à annoncer à la table':targetIds.length+' résultat(s) MJ attendu(s)'}`;
       } else if (spell.id === "dispel-magic") {
         if(p.table===true){
           const natural=roll(p.checkRolls,1,20);rolls=p.checkRolls;
