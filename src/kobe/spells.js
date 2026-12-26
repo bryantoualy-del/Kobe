@@ -90,6 +90,7 @@ function saveEffect(s, c, r, id) {
 export function spellCommand(s, c) {
   const p = c.payload ?? {},
     b = s.combat;
+  let spellPotential;
   let label,
     kind = "info",
     targetIds = [],
@@ -141,7 +142,7 @@ export function spellCommand(s, c) {
         p.table === true || p.eligible === true && p.components === true,
         "Confirmez cibles, portée, conditions et composantes.",
       );
-      targetIds = spell.maxTargets === 0 ? ["kobe"] : p.table === true ? (spell.attack ? ["Cible annoncée"] : []) : (p.targetIds ?? []);
+      targetIds = spell.maxTargets === 0 ? ["kobe"] : p.table === true ? (spell.attack && p.spellPotential !== true ? ["Cible annoncée"] : []) : (p.targetIds ?? []);
       if (spell.maxTargets !== 0 && p.table !== true)
         need(
           Array.isArray(targetIds) &&
@@ -175,7 +176,9 @@ export function spellCommand(s, c) {
       let amount = 0;
       const dice = diceFor(spell, level);
       if (dice) {
-        amount = roll(p.rolls, ...dice) + (spell.healing ? 5 : 0);
+        const critical = p.table === true && p.spellPotential === true && spell.attack && Array.isArray(p.attackRolls) &&
+          (p.attackMode === "disadvantage" ? Math.min(...p.attackRolls) : Math.max(...p.attackRolls)) === 20;
+        amount = roll(p.rolls, dice[0] * (critical ? 2 : 1), dice[1]) + (spell.healing ? 5 : 0);
         rolls = p.rolls;
       }
       if (spell.id === "minor-illusion")
@@ -321,6 +324,16 @@ export function spellCommand(s, c) {
               : null,
           });
         rolls = [...rolls, ...(p.attackRolls ?? [])];
+        if (p.table === true && (!spell.attack || p.spellPotential === true)) {
+          const outcome = spell.attack
+            ? `attaque ${natural + 9 + blessRoll}${natural === 20 ? " · critique" : natural === 1 ? " · 1 naturel" : ""} · ${natural === 1 ? 0 : amount} ${spell.damageType} potentiels`
+            : `${spell.save} DD17 · Échec : ${amount} ${spell.damageType ?? ""} · Réussite : ${spell.half ? Math.floor(amount / 2) : 0} dégâts`;
+          spellPotential = {name:spell.name,amount:natural===1?0:amount,damageType:spell.damageType??null,
+            dice:p.rolls??[],formula:dice?`${p.rolls.length}d${dice[1]}`:'',detail:outcome,
+            ...(spell.attack?{attack:{dice:p.attackRolls,mode:p.attackMode,bonus:9,extra:blessRoll,total:natural+9+blessRoll,critical:natural===20}}:{})};
+          label = `${spell.name} N${level} · ${outcome} · ${spell.summary}`;
+          break;
+        }
         label = `${spell.name} N${level} · ${spell.attack ? `attaque ${natural}+9${blessRoll ? "+" + blessRoll : ""} = ${natural + 9 + blessRoll}` : spell.save + " DD17"} · ${amount && !spell.attack ? amount + " " + spell.damageType + " bruts · " : ""}${p.table===true?'à annoncer à la table':targetIds.length+' résultat(s) MJ attendu(s)'}`;
       } else if (spell.id === "dispel-magic") {
         if(p.table===true){
@@ -556,5 +569,5 @@ export function spellCommand(s, c) {
     default:
       return null;
   }
-  return { label, kind, targetIds, costs, rolls, options: structuredClone(p) };
+  return { label, kind, targetIds, costs, rolls, options: { ...structuredClone(p), ...(spellPotential ? {spellPotential} : {}) } };
 }

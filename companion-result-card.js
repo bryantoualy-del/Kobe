@@ -164,6 +164,7 @@
       if(!Number.isFinite(effect.amount))continue;
       body.appendChild(figure(safe(effect.label)||'PROTECTION',effect.amount,'temp','temporary'));
     }
+    detailLine(body,action.detail);
     if(!body.children.length)return false;
     if(id) { renderedActionIds.add(id);if(renderedActionIds.size>300)renderedActionIds.delete(renderedActionIds.values().next().value); }
     // The ribbon observer runs in a later microtask. Mark this action's ribbon text
