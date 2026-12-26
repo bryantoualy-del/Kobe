@@ -142,7 +142,7 @@ export function spellCommand(s, c) {
         p.table === true || p.eligible === true && p.components === true,
         "Confirmez cibles, portée, conditions et composantes.",
       );
-      targetIds = spell.maxTargets === 0 ? ["kobe"] : p.table === true ? (spell.attack && p.spellPotential !== true ? ["Cible annoncée"] : []) : (p.targetIds ?? []);
+      targetIds = spell.maxTargets === 0 ? ["kobe"] : p.table === true ? (spell.attack ? ["Cible annoncée"] : []) : (p.targetIds ?? []);
       if (spell.maxTargets !== 0 && p.table !== true)
         need(
           Array.isArray(targetIds) &&
@@ -176,9 +176,7 @@ export function spellCommand(s, c) {
       let amount = 0;
       const dice = diceFor(spell, level);
       if (dice) {
-        const critical = p.table === true && p.spellPotential === true && spell.attack && Array.isArray(p.attackRolls) &&
-          (p.attackMode === "disadvantage" ? Math.min(...p.attackRolls) : Math.max(...p.attackRolls)) === 20;
-        amount = roll(p.rolls, dice[0] * (critical ? 2 : 1), dice[1]) + (spell.healing ? 5 : 0);
+        amount = roll(p.rolls, ...dice) + (spell.healing ? 5 : 0);
         rolls = p.rolls;
       }
       if (spell.id === "minor-illusion")
@@ -324,13 +322,10 @@ export function spellCommand(s, c) {
               : null,
           });
         rolls = [...rolls, ...(p.attackRolls ?? [])];
-        if (p.table === true && (!spell.attack || p.spellPotential === true)) {
-          const outcome = spell.attack
-            ? `attaque ${natural + 9 + blessRoll}${natural === 20 ? " · critique" : natural === 1 ? " · 1 naturel" : ""} · ${natural === 1 ? 0 : amount} ${spell.damageType} potentiels`
-            : `${spell.save} DD17 · Échec : ${amount} ${spell.damageType ?? ""} · Réussite : ${spell.half ? Math.floor(amount / 2) : 0} dégâts`;
-          spellPotential = {name:spell.name,amount:natural===1?0:amount,damageType:spell.damageType??null,
-            dice:p.rolls??[],formula:dice?`${p.rolls.length}d${dice[1]}`:'',detail:outcome,
-            ...(spell.attack?{attack:{dice:p.attackRolls,mode:p.attackMode,bonus:9,extra:blessRoll,total:natural+9+blessRoll,critical:natural===20}}:{})};
+        if (p.table === true && !spell.attack) {
+          const outcome = `${spell.save} DD17 · Échec : ${amount} ${spell.damageType ?? ""} · Réussite : ${spell.half ? Math.floor(amount / 2) : 0} dégâts`;
+          spellPotential = {name:spell.name,amount,damageType:spell.damageType??null,
+            dice:p.rolls??[],formula:dice?`${p.rolls.length}d${dice[1]}`:'',detail:outcome};
           label = `${spell.name} N${level} · ${outcome} · ${spell.summary}`;
           break;
         }

@@ -54,7 +54,6 @@ const legacyEffects=Object.freeze({
 
 export function vfxForCommand(type,payload={}){
  const spellId=String(payload.spellId||'').toLowerCase();
- if(type==='spell-cast'&&spellId==='fire-bolt'&&payload.table===true&&payload.spellPotential===true)return 'firebolt';
  if(type==='spell-cast')return Object.hasOwn(spellEffects,spellId)?spellEffects[spellId]:null;
  if((type==='spell-resolve'&&['fire-bolt','firebolt'].includes(spellId))||
     (type==='resolve'&&payload.kind==='fire')){

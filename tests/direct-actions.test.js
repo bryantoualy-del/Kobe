@@ -68,20 +68,6 @@ test('Personal group editor is atomic and ends concentration on incapacitation',
  assert.equal(invalid.ok,false);assert.equal(result.state.hp.current,40);
 });
 
-test('Table Libre displays fire bolt potentials without an outstanding verdict',()=>{
- for(const [natural,dice,expected] of [[1,[5,5],0],[12,[5,5],10],[20,[5,5,5,5],20]]){
-  const before=initialState();
-  const cmd=command(before,'spell-cast',{spellId:'fire-bolt',table:true,spellPotential:true,attackMode:'normal',attackRolls:[natural],rolls:dice});
-  const result=transition(before,cmd);
-  assert.equal(result.ok,true,result.message);
-  assert.equal(result.state.pendingResolutions.length,0);
-  assert.equal(result.events[0].options.spellPotential.amount,expected);
-  assert.equal(result.state.economy.actionAvailable,false);
-  assert.equal(transition(result.state,cmd).replay,true);
-  assert.deepEqual(result.state.slots,before.slots);
- }
-});
-
 test('Table Libre fireball shares one roll and reports rounded save outcomes',()=>{
  const before=initialState();
  const result=run(before,'spell-cast',{spellId:'fireball',table:true,level:3,rolls:[1,2,2,2,2,2,2,2]});
