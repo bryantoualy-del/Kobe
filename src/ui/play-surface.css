@@ -304,8 +304,9 @@ body > #ribbon{bottom:calc(72px + env(safe-area-inset-bottom));z-index:39}
  .turn-rpg-long{display:none}
  .kobe-connect.rpg-connect{bottom:calc(111px + env(safe-area-inset-bottom))}
  .kobe-connect .rpg-connect-panel{max-height:calc(100dvh - 135px - env(safe-area-inset-bottom))}
- .app nav.turn-dock .turn-finish{grid-row:1;grid-column:2/-1;justify-self:end;width:100%;max-width:190px;font-size:14px!important}
- .app[data-secondary=true] nav.turn-dock .turn-finish[data-shared=false]{display:none}
+ .app nav.turn-dock .turn-local{grid-row:1;grid-column:2/4}
+ .app nav.turn-dock .turn-finish{grid-row:1;grid-column:4/-1;justify-self:end;width:100%;max-width:190px;min-width:0;font-size:12px!important}
+ /* Le passage de tour reste accessible dans le grimoire et sur les vues secondaires. */
  body:has(.app) > #ribbon{bottom:calc(118px + env(safe-area-inset-bottom))}
 }
 
@@ -509,17 +510,17 @@ body > #ribbon{bottom:calc(72px + env(safe-area-inset-bottom));z-index:39}
 
 /* Compact the cockpit's header and share the extra landscape height between its lanes. */
 @media (min-width:960px) and (orientation:landscape){
-  .app:has(>.support-cockpit) .turn-header{padding-block:7px}
-  .app:has(>.support-cockpit) .turn-identity h1{font-size:clamp(25px,2.65vw,38px)}
-  .app:has(>.support-cockpit) .turn-vitals{
+  .app .turn-header{padding-block:7px}
+  .app .turn-identity h1{font-size:clamp(25px,2.65vw,38px)}
+  .app .turn-vitals{
     grid-template-columns:minmax(214px,1.8fr) minmax(82px,.75fr) auto auto;
   }
-  .app:has(>.support-cockpit) .turn-hp{
+  .app .turn-hp{
     grid-template-columns:minmax(78px,1fr) minmax(0,1.4fr);
     align-items:center;
   }
-  .app:has(>.support-cockpit) .turn-hp .hp-actions{margin:0;flex-wrap:nowrap}
-  .app:has(>.support-cockpit) .turn-hp .mini{white-space:nowrap}
+  .app .turn-hp .hp-actions{margin:0;flex-wrap:nowrap}
+  .app .turn-hp .mini{white-space:nowrap}
 }
 @media (min-width:960px) and (min-height:740px) and (orientation:landscape){
   .app.shell:has(>.support-cockpit){
@@ -548,3 +549,8 @@ body > #ribbon{bottom:calc(72px + env(safe-area-inset-bottom));z-index:39}
 .app #cc-turnbar-standard [data-rpg-economy-glow=concentration]{--rpg-economy-glow:#10b981}
 .app #cc-turnbar-standard [data-rpg-economy-glow]{outline:2px solid var(--rpg-economy-glow)!important;outline-offset:1px;border-color:var(--rpg-economy-glow)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--rpg-economy-glow) 12%,#1a171d),#151419)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rpg-economy-glow) 35%,transparent),0 0 12px color-mix(in srgb,var(--rpg-economy-glow) 65%,transparent),0 0 2px var(--rpg-economy-glow)!important}
 .app #cc-turnbar-standard .turn-concentration.is-channeling{color:#b0f6cf}
+
+.combat-save-menu{position:relative}
+.combat-save-menu summary{cursor:pointer;padding:6px 8px}
+.combat-save-menu[open] form{position:absolute;z-index:10;bottom:100%;left:0;width:min(290px,80vw);display:grid;gap:8px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.combat-save-menu form label{display:grid;gap:4px}

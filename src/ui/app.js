@@ -1,12 +1,11 @@
 import {conditionButton, openConditions} from './condition-ui.js';
-import {playKobeVfx,vfxForCommand} from './kobe-vfx.js';
-import {playSpellFx} from './kobe-spell-fx-pilots-20261108.js';
+import {playCombatVfx,vfxForCommand,cinematicFx,setCinematicFx} from './kobe-vfx.js';
 import {canAct} from '../kobe/combat.js';
 import {supportCockpit,comboAvailability,ardentStage} from './support-ui.js';
 import {initJournal} from '../companion/journal.js';
 import {initSession} from '../companion/session.js';
 import {initInventory} from '../companion/inventory.js';
-import {rollPanel,roll,selectRollControl} from './social.js';
+import {rollPanel,roll,selectRollControl,combatSavePanel,rollCombatSave,setManualCombatEffect,updateSharedBlessing} from './social.js';
 import {mountConnect} from './connect-ui.js';
 import {kharvekPanel,openKharvekForm} from "./kharvek-ui.js";
 import {quickAttack,spellbookPanel,filterSpells,handleBookClick,handleBookControl,openSpellCast,openSpellDetail,openSpellResolve,openSpellControl} from './spell-ui.js';
@@ -30,10 +29,12 @@ if(['combat','kharvek'].includes(state.preferences.tab)){
  const bar=combatView==='kharvek'
    ? sectionButtons({offense:'← Retour au cockpit',kharvek:'Khar-Vek'},combatView,'combat-view')
    : '';
- return bar+(combatView==='kharvek'?kharvekPanel(state):supportCockpit(state,comboHeal));
+ return bar+(combatView==='kharvek'?combatSavePanel()+kharvekPanel(state):supportCockpit(state,comboHeal,combatSavePanel()));
 }
 if(state.preferences.tab==='spells')return spellbookPanel(state);
-if(state.preferences.tab==='social')return sectionButtons({profile:'Profil',inventory:'Inventaire'},socialView,'social-view')+(socialView==='inventory'?'<div id="inventory-slot"></div>':`${rollPanel(state)}<section class="panel"><h2>Social · notes privées</h2><p class="muted">Carnet conservé localement. Les décisions et résultats restent annoncés à la table.</p>${socialPanel(state)}<label for="notes">Notes de Kobe</label><textarea id="notes" maxlength="20000">${escapeHTML(state.notes)}</textarea><small id="notes-status">Sauvegarde automatique</small></section>`);
+if(state.preferences.tab==='social')return '<div class="social-content"><div class="social-top">' +
+  sectionButtons({profile:'Profil',inventory:'Inventaire'},socialView,'social-view') +
+  (socialView==='profile'?'<div data-social-dice-settings></div>':'') + '</div>' +(socialView==='inventory'?'<div id="inventory-slot"></div>':`${rollPanel(state)}<section class="panel"><h2>Social · notes privées</h2><p class="muted">Carnet conservé localement. Les décisions et résultats restent annoncés à la table.</p>${socialPanel(state)}<label for="notes">Notes de Kobe</label><textarea id="notes" maxlength="20000">${escapeHTML(state.notes)}</textarea><small id="notes-status">Sauvegarde automatique</small></section>`) + '</div>';
 return `<div id="session-slot"></div>${combatFollowups(state, 'effects')}<section class="panel"><h2>Sauvegarde de jeu</h2><div class="actions">${button('export','Exporter la sauvegarde','primary')}${button('import','Importer une sauvegarde')}</div></section>`;
 }
 let combatView=sessionStorage.getItem('combat-pane')==='kharvek'?'kharvek':'offense',socialView='profile';
@@ -44,7 +45,7 @@ const secondaryView=()=>groupOpen||!['combat','kharvek'].includes(state.preferen
 function header(){
  const compact=secondaryView()? `<header class="compact-header"><strong>Kobe Kozzo</strong><span>${state.hp.current}/${state.hp.max} PV · CA ${state.profile.ac}</span>${conditionButton(state)}</header>`:'';
  return `${compact}<header class="top turn-header">
-   <div class="turn-identity"><img src="./src/ui/emblem.webp" alt="Emblème de Kobe"><div><h1>Kobe Kozzo</h1><p>Barde 10 · Collège du Glamour</p></div></div>
+   <div class="turn-identity"><img src="./src/ui/emblem.webp" alt="Emblème de Kobe"><div><h1>Kobe Kozzo</h1><p>Barde 10 · Collège du Glamour</p><span class="identity-title">Le Tambour Ardent</span></div></div>
    <div class="turn-vitals">
      <div class="turn-hp">
        <label class="turn-value"><input id="hp" type="number" min="0" max="${state.hp.max}" aria-label="PV actuels de Kobe" value="${state.hp.current}"> / ${state.hp.max} PV</label>
@@ -57,20 +58,23 @@ function header(){
  </header>`;
 }
 
+// Kobe results are immediate in both FX modes.
+
 function renderTableControls(v=table?.status()){
+ updateSharedBlessing(v);
  const shared=v?.shared===true, playing=v?.session?.phase==='fight';
  const ready=shared&&v.connected&&v.gmOnline&&!v.sessionStale;
  const mine=ready&&playing&&v.session.activeCharacterId==='kobe';
  const phase=state.combat.phase;
- let label='Tour '+(state.turn.startRevision+1),action=phase==='active'?'end-turn':'next-turn';
- let buttonText=phase==='active'?'Fin de tour':'Début de mon tour',disabled=false;
+ let label='Tour '+(state.turn.startRevision+1);
+ const canSignal=mine&&v.canSignal;
+ let buttonText='Tour suivant';
  if(shared){
-   action='signal-turn-end';disabled=!v.canSignal;
    const name=v.session?.activeName;
    const text=!ready?'Attente du MJ':v.signalled&&mine?'Fin signalée au MJ':
      mine?'À toi de jouer':playing&&name?'Tour de '+name:'Attente du combat';
    label=(ready&&playing&&Number.isSafeInteger(v.session?.round)?'Round '+v.session.round+' · ':'')+text;
-   buttonText=v.canSignal?'Signaler la fin du tour':text;
+   buttonText=mine&&v.signalled?'Fin signalée au MJ':!mine?text:phase==='ended'?'Tour terminé':'Fin de tour';
  }
  const badge=mount.querySelector('.turn-number');
  if(badge){
@@ -80,7 +84,9 @@ function renderTableControls(v=table?.status()){
  const turnButton=mount.querySelector('.turn-finish');
  if(turnButton){
    if(turnButton.textContent!==buttonText)turnButton.textContent=buttonText;
-   turnButton.dataset.action=action;turnButton.disabled=disabled;
+   turnButton.disabled=shared&&!canSignal;
+   if(turnButton.disabled)delete turnButton.dataset.action;
+   else turnButton.dataset.action=shared?'signal-turn-end':'local-next-turn';
    turnButton.dataset.shared=String(shared);
  }
  const launcher=mount.querySelector('[data-action=rpg-connect]');
@@ -98,9 +104,9 @@ function turnbar(){
  return `<section id="cc-turnbar-standard" class="turnbar turn-strip" aria-label="Barre de tour">
    <strong class="turn-number">Tour ${state.turn.startRevision+1}</strong>
    <button data-action="initiative" aria-label="Lancer l’initiative">Initiative +4</button>
-   <span class="turn-eco-state ${state.economy.actionAvailable?'':'is-used'}" ${state.economy.actionAvailable?'data-rpg-economy-glow="action"':''} aria-label="Action ${state.economy.actionAvailable?'disponible':'utilisée'}">⚔ Action <small>${state.economy.actionAvailable?'Disponible':'Utilisée'}</small></span>
-   <span class="turn-eco-state ${state.economy.bonusAvailable?'':'is-used'}" ${state.economy.bonusAvailable?'data-rpg-economy-glow="bonus"':''} aria-label="Action bonus ${state.economy.bonusAvailable?'disponible':'utilisée'}">✦ Bonus <small>${state.economy.bonusAvailable?'Disponible':'Utilisée'}</small></span>
-   <button class="turn-eco-state ${state.economy.reactionAvailable?'':'is-used'}" data-action="spend-reaction" ${state.economy.reactionAvailable?'data-rpg-economy-glow="reaction"':''} ${able&&state.economy.reactionAvailable?'':'disabled'} aria-label="Réaction ${state.economy.reactionAvailable?'disponible':'dépensée'}">↩ Réaction <small>${state.economy.reactionAvailable?'Disponible':'Dépensée'}</small></button>
+   <button type="button" class="turn-eco-state ${state.economy.actionAvailable?'':'is-used'}" data-action="toggle-action" ${state.economy.actionAvailable?'data-rpg-economy-glow="action"':''} ${state.economy.actionAvailable&&(!active||!able)?'disabled':''} aria-label="Action ${state.economy.actionAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">⚔ Action <small>${state.economy.actionAvailable?'Disponible':'Utilisée · ↻'}</small></button>
+   <button type="button" class="turn-eco-state ${state.economy.bonusAvailable?'':'is-used'}" data-action="toggle-bonus" ${state.economy.bonusAvailable?'data-rpg-economy-glow="bonus"':''} ${state.economy.bonusAvailable&&(!active||!able)?'disabled':''} aria-label="Action bonus ${state.economy.bonusAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">✦ Bonus <small>${state.economy.bonusAvailable?'Disponible':'Utilisée · ↻'}</small></button>
+   <button class="turn-eco-state ${state.economy.reactionAvailable?'':'is-used'}" data-action="toggle-reaction" ${state.economy.reactionAvailable?'data-rpg-economy-glow="reaction"':''} ${state.economy.reactionAvailable&&!able?'disabled':''} aria-label="Réaction ${state.economy.reactionAvailable?'disponible, toucher pour consommer':'dépensée, toucher pour restaurer'}">↩ Réaction <small>${state.economy.reactionAvailable?'Disponible':'Dépensée · ↻'}</small></button>
    <button data-combat="move" ${active&&able&&state.economy.movementRemaining?'':'disabled'}>${state.economy.movementRemaining} m <small>restants</small></button>
    <button class="turn-concentration ${state.concentration?'is-channeling':''}" ${state.concentration?'data-rpg-economy-glow="concentration"':''} data-combat="${state.concentration?'concentration-end':'concentration'}">Concentration <small>${escapeHTML(state.concentration?.name??'aucune')}</small></button>
    <div class="turn-rests" aria-label="Repos">
@@ -112,19 +118,23 @@ function turnbar(){
 
 function render(){
  const bookScroll=mount.querySelector('.grimoire-list')?.scrollTop??0;
+ const socialScroll=mount.querySelector('.social-content')?.scrollTop??0;
  const networkPanel=document.getElementById('rpg-connect');
  if(networkPanel&&mount.contains(networkPanel))document.body.append(networkPanel);
  if(mount.contains(resultRibbon))document.body.append(resultRibbon);
  const secondary=secondaryView();
- mount.innerHTML=`<main class="shell app" data-view="${state.preferences.tab}" data-secondary="${secondary}">
+ const majesty=state.effects.some(effect=>effect.kind==='majesty'&&effect.concentrationId===state.concentration?.id);
+ mount.innerHTML=`<main class="shell app" data-view="${state.preferences.tab}" data-secondary="${secondary}" data-majesty="${majesty}">
    ${header()}${turnbar()}
    ${state.hp.current===0&&!state.combat.death.dead
      ? `<div class="turn-dying">${state.combat.death.stable?'':'<button type="button" data-combat="death-save">Jet de mort</button>'}<label><input id="critical" type="checkbox"> Dégâts critiques à 0 PV</label></div>` : ''}
    ${combatFollowups(state, 'pending')}
    ${problem?`<div role="alert" class="warning">${escapeHTML(problem)}</div>`:''}
-   <div aria-live="polite" class="status">${loaded?'Sauvegardé':'Initialisation…'} · <span data-cache-status>${escapeHTML(cacheMessage)}</span></div>
+   <div aria-live="polite" class="status">${loaded?'Sauvegardé':'Initialisation…'} · <span data-cache-status>${escapeHTML(cacheMessage)}</span>
+     <button type="button" class="fx-mode" data-fx-mode aria-label="FX cinématiques" aria-pressed="${cinematicFx()}">FX · ${cinematicFx()?'Cinématiques':'Discrets'}</button>
+   </div>
    ${body()}
-   <footer class="footer">Kobe Companion V1.4 · Compagnie Créole</footer>
+   <footer class="footer">Le Tambour Ardent · V2 Premium · Compagnie Créole</footer>
    <nav class="tabs turn-dock" aria-label="Sections principales">
      ${nav.map(([id,title])=>`<button type="button" role="tab" class="tab ${!groupOpen&&state.preferences.tab===id?'active':''}" aria-selected="${!groupOpen&&state.preferences.tab===id}" data-tab="${id}">${title}</button>`).join('')}
      <button type="button" role="tab" class="tab ${groupOpen?'active':''}" aria-selected="${groupOpen}" aria-label="Groupe" data-network-link>Groupe</button>
@@ -136,6 +146,8 @@ function render(){
  filterSpells(state);
  const bookList=mount.querySelector('.grimoire-list');
  if(bookList)bookList.scrollTop=bookScroll;
+ const socialContent=mount.querySelector('.social-content');
+ if(socialContent)socialContent.scrollTop=socialScroll;
  const resultSlot=mount.querySelector('#turn-result-slot');
  if(resultSlot){
    const last=state.journal.findLast(event=>!['notes','private-roll','favorites'].includes(event.sourceId));
@@ -165,16 +177,11 @@ function updateRibbon(result,type){
  if(!result.ok||result.replay)return;
   if(type==='preferences'){resultRibbon.hidden=true;return;}
   if(['notes','favorites','private-roll'].includes(type))return;
+  // A previous structured card must not hide the next action's native ribbon.
+  window.CompanionResultFocus?.hide?.();
   // An attack roll is not a confirmed hit: never reveal its pre-rolled damage.
   if(type==='spell-cast'&&result.state?.pendingResolutions?.some(item=>item.spellId==='fire-bolt'&&item.sourceId===result.events?.[0]?.id)){
     resultRibbon.hidden=true;
-    const pending=result.state.pendingResolutions.find(item=>item.spellId==='fire-bolt'&&item.sourceId===result.events?.[0]?.id);
-    if(pending){
-      window.CompanionResultFocus?.showStructured?.({
-        eventId:result.events[0].id,title:'Trait de feu · Jet d’attaque',
-        attack:{dice:[pending.natural],bonus:9,total:pending.attackTotal}
-      });
-    }
     return;
   }
  resultRibbon.hidden=true;
@@ -189,31 +196,60 @@ function updateRibbon(result,type){
 }
 store.subscribe(s=>{if(s.turn.startRevision!==state.turn.startRevision||s.turn.epoch!==state.turn.epoch||s.turn.combatId!==state.turn.combatId)comboHeal=false;state=s;document.dispatchEvent(new Event('kobe-mechanical-update'));if(!busy)render();});
 const make=(type,payload={})=>({id:'local-'+crypto.randomUUID(),actorId:'kobe',origin:'player',expectedRevision:state.revision,type,payload});
+function showFireBoltResult(r,type,outcome){
+ updateRibbon(r,type);
+ window.CompanionResultFocus?.hide?.();
+ const event=r.events?.at(-1);
+ if(event&&['hit','critical'].includes(outcome)){
+   const effective=event.label?.match(/·\s*(\d+)\s+dégâts\s+\S+\s+effectifs/i);
+   if(effective){
+     const shown=window.CompanionResultFocus?.showStructured?.({
+       eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),
+       damages:[{amount:Number(effective[1]),type:'fire'}]
+     });
+     if(shown)resultRibbon.hidden=true;
+   }
+ }else if(event&&outcome==='miss'){
+   const shown=window.CompanionResultFocus?.showStructured?.({
+     eventId:event.id,title:'Trait de feu · Raté',
+     damages:[{amount:0,type:'fire'}]
+   });
+   if(shown)resultRibbon.hidden=true;
+ }
+}
+let combatFxRevision=0;
 async function dispatch(type,payload){
   if(busy)return;
+  const fxRevision=++combatFxRevision;
   // A cast only rolls the attack; the corresponding resolution confirms a hit.
   const resolution=['spell-resolve','resolve'].includes(type)
     ? state.pendingResolutions.find(item=>item.id===payload?.id)
     : null;
+  const previousInspiration=state.resources.inspiration;
+  const tracksArdent=type==='mantle'||(type==='spell-cast'&&payload?.spellId==='fireball');
+  const previousArdentStage=tracksArdent?ardentStage(state):null;
+  const accents=[];
+  let combatFx;
   busy=true;mount.inert=true;
   try{
     const r=await store.dispatch(make(type,payload));
-    updateRibbon(r,type);
-    // The hit/miss decision owns damage presentation, never the preceding attack roll.
-    if(r.ok&&!r.replay&&type==='spell-resolve'&&resolution?.spellId==='fire-bolt'){
+    const effect=r.ok&&!r.replay
+      ? vfxForCommand(type,resolution?{...payload,spellId:resolution.spellId,kind:resolution.kind}:payload)
+      : null;
+    // Keep the accepted roll and its damage separate until the selected animation ends.
+    const boltResolution=type==='spell-resolve'&&resolution?.spellId==='fire-bolt';
+    if(effect&&(boltResolution||effect==='fireball')){
       window.CompanionResultFocus?.hide?.();
-      const event=r.events?.at(-1);
-      const outcome=payload?.result;
-      if(event&&['hit','critical'].includes(outcome)){
-        const effective=event.label?.match(/·\s*(\d+)\s+dégâts\s+\S+\s+effectifs/i);
-        if(effective){
-          const shown=window.CompanionResultFocus?.showStructured?.({
-            eventId:event.id,title:'Trait de feu · '+(outcome==='critical'?'Critique':'Touché'),
-            damages:[{amount:Number(effective[1]),type:'fire'}]
-          });
-          if(shown)resultRibbon.hidden=true;
-        }
-      }
+      resultRibbon.hidden=true;
+      await new Promise(resolve=>{
+        try{if(!playCombatVfx(effect,effect==='fireball'?()=>setTimeout(resolve,100):resolve))resolve();}
+        catch{resolve();}
+      });
+      if(boltResolution)showFireBoltResult(r,type,payload.result);
+      else updateRibbon(r,type);
+    }else{
+      updateRibbon(r,type);
+      combatFx=effect;
     }
     // Show only dice already accepted by the engine; no reroll or second journal write.
     if(r.ok&&!r.replay&&(type==='kharvek-power'||(type==='mantle'&&payload?.survivors===true))){
@@ -231,17 +267,46 @@ async function dispatch(type,payload){
     else{
       problem='';
       if(!r.replay){
-        const effect=vfxForCommand(type,resolution?{...payload,spellId:resolution.spellId,kind:resolution.kind}:payload);
-        if(type==='spell-cast' && ['dissonant-whispers','mirror-image','circle-of-power'].includes(String(payload.spellId||'').toLowerCase())) playSpellFx(String(payload.spellId).toLowerCase());
-        else if(effect)playKobeVfx(effect);
+        if(state.resources.inspiration<previousInspiration&&type!=='correct'&&type!=='undo'){
+          accents.push(...Array.from({length:previousInspiration-state.resources.inspiration},(_,index)=>[
+            `.bardic-seal:nth-child(${state.resources.inspiration+index+1})`, '#e5b963'
+          ]));
+        }
+        if(type==='kharvek-power'||(type==='mantle'&&payload?.survivors===true)){
+          accents.push(['.combat-resources [data-combat-view=kharvek]','#b86637']);
+        }
+        const stage=tracksArdent?ardentStage(state):null;
+        if((type==='mantle'&&stage==='fireball'&&previousArdentStage==='mantle')||
+           (type==='spell-cast'&&stage==='complete'&&previousArdentStage==='fireball')){
+          accents.push(['.ardent-combo','#e5b963']);
+        }
       }
     }
     return r;
-  }finally{busy=false;mount.inert=false;render();}
+  }finally{
+    busy=false;
+    mount.inert=false;
+    render();
+    // Other effects still follow their result; Table Libre keeps its raw damage announcement.
+    if(combatFx||accents.length){
+      requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+        if(fxRevision!==combatFxRevision)return;
+        if(combatFx)playCombatVfx(combatFx);
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          for(const [selector,color] of accents){
+            mount.querySelector(selector)?.animate(
+              [{filter:`brightness(1.6) drop-shadow(0 0 7px ${color})`},{filter:'none'}],
+              {duration:480,easing:'ease-out'}
+            );
+          }
+        }
+      },180)));
+    }
+  }
 }
 function quickRest(kind){
  const long=kind==='long';
- const detail=long?'8 heures · PV, emplacements et ressources restaurés. Jusqu’à 5 dés de vie récupérés.':'1 heure · Inspiration bardique et Représentation récupérées.';
+ const detail=long?'8 heures · PV, emplacements, ressources et Khar-Vek (6/6) restaurés. Jusqu’à 5 dés de vie récupérés.':'1 heure · Inspiration bardique, Représentation et Khar-Vek (6/6) récupérées (repos = aube).';
  companionRestConfirm(kind,detail,()=>{
    const dice=String(form.querySelector('[name=dice]')?.value??'').trim().split(/\s+/).filter(Boolean).map(Number);
    const song=Number(form.querySelector('[name=song]')?.value);
@@ -273,6 +338,14 @@ mount.addEventListener('change',async event=>{
 mount.addEventListener('change',e=>{if(e.target.id!=='spell-search')handleBookControl(state,e.target);});
 
 mount.addEventListener('click',async e=>{
+ const fxButton=e.target.closest('[data-fx-mode]');
+ if(fxButton){
+   const cinematic=!cinematicFx();
+   setCinematicFx(cinematic);
+   fxButton.textContent=cinematic?'FX · Cinématiques':'FX · Discrets';
+   fxButton.setAttribute('aria-pressed',String(cinematic));
+   return;
+ }
  if(handleBookClick(state,e.target))return;
  const intention=e.target.closest('[data-intent]');
  if(intention){
@@ -294,7 +367,7 @@ mount.addEventListener('click',async e=>{
    }
    return;
  }
- if(e.target.closest('[data-network-link]')){e.preventDefault();groupOpen=true;render();window.scrollTo(0,0);return;}const view=e.target.closest('[data-combat-view],[data-social-view]');if(view){if(view.dataset.combatView){combatView=view.dataset.combatView;sessionStorage.setItem('combat-pane',combatView);}else socialView=view.dataset.socialView;render();return;}if(selectRollControl(e.target))return;if(e.target.closest('[data-inventory-link]'))inventoryDesk.open=true;const check=e.target.closest('[data-roll]');if(check){await roll(check.dataset.roll,dispatch);return;}const charge=e.target.closest('[data-charge-value]');if(charge){await dispatch('correct',{field:'charges',value:Number(charge.dataset.chargeValue),reason:'Ajustement des charges'});return;}const kv=e.target.closest('[data-kharvek]');if(kv){openKharvekForm(kv.dataset.kharvek,state,dispatch);return;}const cast=e.target.closest('[data-cast]');if(cast){openSpellCast(cast.dataset.cast,state,dispatch);return;}const detail=e.target.closest('[data-spell-detail]');if(detail){openSpellDetail(detail.dataset.spellDetail);return;}const fav=e.target.closest('[data-favorite]');if(fav){const id=fav.dataset.favorite,ids=state.preferences.favorites.includes(id)?state.preferences.favorites.filter(x=>x!==id):[...state.preferences.favorites,id];await dispatch('favorites',{ids});return;}const sr=e.target.closest('[data-spell-resolve]');if(sr){openSpellResolve(sr.dataset.spellResolve,state,dispatch);return;}const sc=e.target.closest('[data-spell-control]');if(sc){openSpellControl(sc.dataset.spellControl,state,dispatch);return;}const slot=e.target.closest('[data-slot]');if(slot){await dispatch('slot-correct',{level:Number(slot.dataset.slot),value:Number(slot.dataset.slotValue),reason:'Ajustement du grimoire'});return;}const combat=e.target.closest('[data-combat]');if(combat&&combat.dataset.combat==='fire-bolt'){await quickAttack(dispatch,mount.querySelector('#signature-target')?.value??'Cible annoncée',mount.querySelector('[name=signature-mode]:checked')?.value??'normal',mount.querySelector('#signature-dice')?.value??'');return;}if(combat){if(combat.dataset.restKind){quickRest(combat.dataset.restKind);return;}openCombatForm(combat.dataset.combat,state,dispatch);return;}const tab=e.target.closest('[data-tab]');if(tab){groupOpen=false;resultRibbon.hidden=true;window.CompanionResultFocus?.hide?.();await dispatch('preferences',{tab:tab.dataset.tab});window.scrollTo(0,0);return;}const target=e.target.closest('[data-action]');if(!target)return;const a=target.dataset.action;if(a==='conditions'){openConditions(()=>state,dispatch);return;}if(a==='initiative'){const die=1+Math.floor(Math.random()*20);await dispatch('initiative-roll',{die});return;}if(['damage','heal','temp'].includes(a)){const raw=await RPGDialogs.prompt(a==='damage'?'Dégâts reçus':a==='heal'?'PV récupérés':'PV temporaires reçus','1');if(raw===null)return;const amount=Number(raw);if(!Number.isSafeInteger(amount)||amount<=0||amount>10000){await RPGDialogs.alert('Saisir un nombre entier entre 1 et 10 000.');return;}await dispatch(a==='temp'?'set-temp-hp':a,{amount,...(a==='damage'?{critical:document.querySelector('#critical')?.checked===true}:{})});return;}if(a.startsWith('spend-')){const key={ 'spend-action':'actionAvailable','spend-bonus':'bonusAvailable','spend-reaction':'reactionAvailable'}[a];await dispatch('spend',{economy:key});return;}if(a==='rpg-connect'){table.togglePanel();return;}if(a==='signal-turn-end'){await table.signalTurnEnd();return;}if(a==='end-turn'){await dispatch('turn-next',{turn:state.turn.startRevision+1,epoch:state.turn.epoch,combatId:state.turn.combatId});return;}if(a==='next-turn'){await dispatch('turn-start',{turn:state.turn.startRevision+1,epoch:state.turn.epoch,combatId:state.turn.combatId});return;}if(a==='save-notes'){await dispatch('notes',{text:document.querySelector('#notes').value});return;}if(a==='undo'){if(state.undo)await dispatch('undo',{commandId:state.undo.commandId});return;}if(a==='correct'){const value=await RPGDialogs.prompt('Nouveaux PV (0 à '+state.hp.max+')',state.hp.current);if(value===null)return;const v=Number(value);if(!Number.isSafeInteger(v)||v<0||v>state.hp.max){problem='Valeur de PV invalide.';render();return;}const reason='Correction de table';await dispatch('correct',{field:'hp',value:v,reason:reason.trim()});return;}if(a==='export'){await download(store.export(),'kobe-sauvegarde-v1.json');return;}if(a==='import'){await importFile();}});
+ if(e.target.closest('[data-network-link]')){e.preventDefault();groupOpen=true;render();window.scrollTo(0,0);return;}const view=e.target.closest('[data-combat-view],[data-social-view]');if(view){if(view.dataset.combatView){combatView=view.dataset.combatView;sessionStorage.setItem('combat-pane',combatView);}else {socialView=view.dataset.socialView;mount.querySelector('.social-content')?.scrollTo(0,0);}render();return;}if(selectRollControl(e.target))return;if(e.target.closest('[data-inventory-link]'))inventoryDesk.open=true;const check=e.target.closest('[data-roll]');if(check){await roll(check.dataset.roll,dispatch);return;}const charge=e.target.closest('[data-charge-value]');if(charge){await dispatch('correct',{field:'charges',value:Number(charge.dataset.chargeValue),reason:'Ajustement des charges'});return;}const kv=e.target.closest('[data-kharvek]');if(kv){openKharvekForm(kv.dataset.kharvek,state,dispatch);return;}const cast=e.target.closest('[data-cast]');if(cast){openSpellCast(cast.dataset.cast,state,dispatch);return;}const detail=e.target.closest('[data-spell-detail]');if(detail){openSpellDetail(detail.dataset.spellDetail);return;}const fav=e.target.closest('[data-favorite]');if(fav){const id=fav.dataset.favorite,ids=state.preferences.favorites.includes(id)?state.preferences.favorites.filter(x=>x!==id):[...state.preferences.favorites,id];await dispatch('favorites',{ids});return;}const sr=e.target.closest('[data-spell-resolve]');if(sr){openSpellResolve(sr.dataset.spellResolve,state,dispatch);return;}const sc=e.target.closest('[data-spell-control]');if(sc){openSpellControl(sc.dataset.spellControl,state,dispatch);return;}const slot=e.target.closest('[data-slot]');if(slot){await dispatch('slot-correct',{level:Number(slot.dataset.slot),value:Number(slot.dataset.slotValue),reason:'Ajustement du grimoire'});return;}const combat=e.target.closest('[data-combat]');if(combat&&combat.dataset.combat==='fire-bolt'){await quickAttack(dispatch,mount.querySelector('#signature-target')?.value??'Cible annoncée',mount.querySelector('[name=signature-mode]:checked')?.value??'normal',mount.querySelector('#signature-dice')?.value??'');return;}if(combat){if(combat.dataset.restKind){quickRest(combat.dataset.restKind);return;}openCombatForm(combat.dataset.combat,state,dispatch,table?.status());return;}const tab=e.target.closest('[data-tab]');if(tab){groupOpen=false;resultRibbon.hidden=true;window.CompanionResultFocus?.hide?.();await dispatch('preferences',{tab:tab.dataset.tab});window.scrollTo(0,0);return;}const target=e.target.closest('[data-action]');if(!target)return;const a=target.dataset.action;if(a==='conditions'){openConditions(()=>state,dispatch);return;}if(a==='initiative'){const die=1+Math.floor(Math.random()*20);await dispatch('initiative-roll',{die});return;}if(['damage','heal','temp'].includes(a)){const raw=await RPGDialogs.prompt(a==='damage'?'Dégâts reçus':a==='heal'?'PV récupérés':'PV temporaires reçus','1');if(raw===null)return;const amount=Number(raw);if(!Number.isSafeInteger(amount)||amount<=0||amount>10000){await RPGDialogs.alert('Saisir un nombre entier entre 1 et 10 000.');return;}await dispatch(a==='temp'?'set-temp-hp':a,{amount,...(a==='damage'?{critical:document.querySelector('#critical')?.checked===true}:{})});return;}if(a.startsWith('toggle-')){const key={ 'toggle-action':'actionAvailable','toggle-bonus':'bonusAvailable','toggle-reaction':'reactionAvailable'}[a];if(key){await dispatch(state.economy[key]?'spend':'combat-correct',state.economy[key]?{economy:key}:{field:key,value:true,reason:'Restauration manuelle en mode table libre'});return;}}if(a.startsWith('spend-')){const key={ 'spend-action':'actionAvailable','spend-bonus':'bonusAvailable','spend-reaction':'reactionAvailable'}[a];await dispatch('spend',{economy:key});return;}if(a==='rpg-connect'){table.togglePanel();return;}if(a==='signal-turn-end'){await table.signalTurnEnd();return;}if(a==='local-next-turn'){if(table?.status().shared)return;await dispatch(state.combat.phase==='active'?'turn-next':'turn-start',{turn:state.turn.startRevision+1,epoch:state.turn.epoch,combatId:state.turn.combatId});return;}if(a==='save-notes'){await dispatch('notes',{text:document.querySelector('#notes').value});return;}if(a==='undo'){if(state.undo)await dispatch('undo',{commandId:state.undo.commandId});return;}if(a==='correct'){const value=await RPGDialogs.prompt('Nouveaux PV (0 à '+state.hp.max+')',state.hp.current);if(value===null)return;const v=Number(value);if(!Number.isSafeInteger(v)||v<0||v>state.hp.max){problem='Valeur de PV invalide.';render();return;}const reason='Correction de table';await dispatch('correct',{field:'hp',value:v,reason:reason.trim()});return;}if(a==='export'){await download(store.export(),'kobe-sauvegarde-v1.json');return;}if(a==='import'){await importFile();}});
 const load=await store.load();state=load.state;if(state.preferences.tab==='kharvek'){combatView='kharvek';}loaded=true;
 const journalApi={events:()=>state.journal,log:message=>{const toast=sessionDesk.querySelector('#sessionToast');if(toast)toast.textContent=message;}};
 document.body.append(sessionDesk);
@@ -313,3 +386,29 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 
 
 table=mountConnect(store,quickActions,dispatch,renderTableControls);render();
+
+document.addEventListener('submit', event => {
+ const form = event.target.closest('[data-combat-save-form]');
+ if (!form) return;
+ event.preventDefault();
+ void rollCombatSave(form);
+});
+
+document.addEventListener('change', event => {
+ if (event.target.matches('[data-manual-effect]')) setManualCombatEffect(event.target);
+ if (event.target.matches('[data-combat-save-ability]')) {
+  const form = event.target.form;
+  delete form.dataset.concentrationDc;
+  form.querySelector('output').textContent = '';
+ }
+});
+document.addEventListener('click', event => {
+ const control = event.target.closest('[data-concentration-jds]');
+ const form = document.querySelector('[data-combat-save-form]');
+ if (!control || !form) return;
+ form.closest('details').open = true;
+ form.elements.ability.value = 'Sauvegarde Constitution';
+ form.dataset.concentrationDc = control.dataset.concentrationJds;
+ form.querySelector('output').textContent = 'Concentration · DD ' + form.dataset.concentrationDc;
+ form.elements.mode.focus();
+});

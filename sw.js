@@ -6,8 +6,10 @@ const root=new URL('./',self.registration.scope);
 const known=new Set(FILES.map(path=>new URL(path,root).pathname));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- // Fetch fresh bytes for every entry on install; activate only after the entire shell is ready.
- // Large image packs live in KobeShellAssets and are served by the fetch fallback.\n // Precache only the minimal navigation shell to make installation reliable on iOS/WebKit.\n const essentials=['./','./index.html','./site.webmanifest','./rpg-visual-types.js','./companion-result-card.js','./companion-result-card.css'];\n await cache.addAll(essentials.map(file=>new Request(new URL(file,root),{cache:'reload'})));
+ // Large image packs live in KobeShellAssets and are served by the fetch fallback.
+ // Precache only the minimal navigation shell to make installation reliable on iOS/WebKit.
+ const essentials=['./','./index.html','./site.webmanifest','./rpg-visual-types.js','./companion-result-card.js','./companion-result-card.css'];
+ await cache.addAll(essentials.map(file=>new Request(new URL(file,root),{cache:'reload'})));
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  await Promise.all((await caches.keys()).filter(k=>k.startsWith('kobe-')&&k!==CACHE).map(k=>caches.delete(k)));

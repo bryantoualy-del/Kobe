@@ -13,7 +13,7 @@ try{for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  const confirm=async()=>{await page.locator('dialog[open] [type=submit]').click();await page.locator('dialog[open]').waitFor({state:'detached'});};
  const next=async()=>{
    const {turn:{startRevision}}=await state();
-   await page.getByRole('button',{name:'Fin de tour',exact:true}).click();
+   await page.getByRole('button',{name:'Tour suivant',exact:true}).click();
    await page.waitForFunction(revision=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.turn.startRevision>revision,startRevision);
    await page.locator('[data-rpg-economy-glow="reaction"]').waitFor();
  };
@@ -22,16 +22,21 @@ try{for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  await page.locator('[data-combat-view=kharvek]').click();assert.equal(await page.locator('[data-charge-count]').innerText(),'6 / 6');
  for(const tone of ['action','bonus','reaction']){const item=page.locator('[data-rpg-economy-glow="'+tone+'"]');assert.equal(await item.count(),1);assert.equal(await item.evaluate(el=>getComputedStyle(el).outlineWidth),'2px');assert.notEqual(await item.evaluate(el=>getComputedStyle(el).boxShadow),'none');}
  assert.equal(await page.locator('[data-rpg-economy-glow="concentration"]').count(),0,'no false concentration glow');
- await page.locator('[data-action=spend-reaction]').click();
+ await page.locator('[data-action=toggle-reaction]').click();
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')||'null')?.state?.economy.reactionAvailable===false);
  await page.locator('[data-rpg-economy-glow="reaction"]').waitFor({state:'detached'});
  assert.equal(await page.locator('[data-rpg-economy-glow="reaction"]').count(),0,'reaction glow disappears when spent');
- assert.equal(await page.locator('[data-action=spend-reaction]').isDisabled(),true);
+ assert.equal(await page.locator('[data-action=toggle-reaction]').isDisabled(),false,'spent reaction can be restored manually');
+ await page.locator('[data-action=toggle-reaction]').click();
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')||'null')?.state?.economy.reactionAvailable===true);
+ assert.equal(await page.locator('[data-rpg-economy-glow="reaction"]').count(),1,'one click restores reaction');
+ await page.locator('[data-action=toggle-reaction]').click();
  await next();
  assert.equal(await page.locator('[data-rpg-economy-glow="reaction"]').count(),1,'reaction glow returns next turn');
  await mkdir('screenshots',{recursive:true});
- for(const charges of [0,1,2,3,4,5,6]){await correct(charges);assert.equal(await page.locator('.charge-mark.lit').count(),charges);assert.equal(await page.locator('#dragon-fill path').count(),charges);assert.equal(await page.locator('[data-charge-count]').textContent(),`${charges} / 6`);assert.equal(await page.locator('svg[data-dragon]').getAttribute('data-dragon'),charges<2?'dormant':charges<4?'awakening':charges<6?'coiling':'complete');if([0,3,6].includes(charges)){await page.locator('#kharvek').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#kharvek').screenshot({path:`screenshots/${name}-kharvek-${charges}.png`});}}
- assert.equal(await page.locator('.dragon-illustration').evaluate(e=>getComputedStyle(e).animationName),'none');
+ const background=await page.locator(".kharvek-art").evaluate(e=>getComputedStyle(e).backgroundImage);
+ assert.match(background,/dragon-copper\.webp/);
+ for(const charges of [0,1,2,3,4,5,6]){await correct(charges);assert.equal(await page.locator('.charge-mark.lit').count(),charges);assert.equal(await page.locator('[data-charge-count]').textContent(),`${charges} / 6`);assert.equal(await page.locator('.dragon-art').count(),0);assert.equal(await page.locator('.kharvek-art').evaluate(e=>getComputedStyle(e).backgroundImage),background);if([0,3,6].includes(charges)){await page.locator('#kharvek').evaluate(el=>el.scrollIntoView({block:'center'}));await page.locator('#kharvek').screenshot({path:`screenshots/${name}-kharvek-${charges}.png`});}}
 
  const fire=async(power,charges)=>{
    await page.locator('[data-kharvek='+power+']').click();
@@ -66,6 +71,6 @@ try{for(const [name,type] of [['chromium',chromium],['webkit',webkit]]){
  assert.equal(await page.locator('[data-kharvek=pulse]').isDisabled(),true);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'iPad horizontal overflow');
  assert.deepEqual(errors,[]);
- console.log(name+': direct Khar-Vek powers, shared roll, receipts, resources, no targets, 0/3/6 tail-first visual, persistence, offline PASS');
+ console.log(name+': direct Khar-Vek powers, shared roll, receipts, resources, no targets, fixed backdrop at all charges, persistence, offline PASS');
  }finally{await browser.close();}
 }}finally{await new Promise(r=>server.close(r));}

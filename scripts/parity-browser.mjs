@@ -68,7 +68,7 @@ try{
    await addState('paralyzed','turns');
    await closeStates();
    assert.equal(await attack.isDisabled(),true);
-   await page.getByRole('button',{name:'Fin de tour',exact:true}).click();
+   await page.getByRole('button',{name:'Tour suivant',exact:true}).click();
    await page.locator('.turn-header [data-action=conditions]').getByText('Aucun').waitFor();
    assert.equal(await attack.isEnabled(),true);
    await page.locator('[data-ribbon-close]').click();
@@ -128,7 +128,13 @@ try{
    await page.locator('[data-roll-pane=skills]').click();await page.evaluate(()=>scrollTo(0,0));await capture('social');
    await tab('Journal');
    await page.locator('#sessionTitle').fill('Le retour à Qorrashi');
-   await page.locator('#sessionNotes').fill('Retrouver la piste de Jorakai.');
+   await page.getByRole('button',{name:'Agrandir les notes',exact:true}).click();
+   const editor=page.getByRole('dialog',{name:'Notes libres'});
+   await editor.locator('#sessionNotes').fill('Retrouver la piste de Jorakai.');
+   const editorSize=await editor.locator('#sessionNotes').boundingBox();
+   assert(editorSize.height>300,'expanded notes give space to write');
+   await editor.getByRole('button',{name:'Terminé',exact:true}).click();
+   assert.equal(await page.locator('#sessionNotes').inputValue(),'Retrouver la piste de Jorakai.');
    await page.locator('#entryText').fill('Premier indice');
    await page.locator('#addEntry').click();
    await page.locator('[data-edit-entry]').click();
@@ -159,10 +165,11 @@ try{
    await (await archive).saveAs('screenshots/'+engine.name()+'-kobe-session.zip');
    for(const width of [375,390,430]){
     await page.setViewportSize({width,height:844});await tab('Combat');
-    const next=await page.locator('[data-action=end-turn]').boundingBox();assert(next.x>=0&&next.x+next.width<=width,'end turn visible');
+    const next=await page.locator('[data-action=local-next-turn]').boundingBox();assert(next.x>=0&&next.x+next.width<=width,'end turn visible');
     const heal=await page.locator('[data-action=heal]').boundingBox(),temp=await page.locator('.tempstat').boundingBox();assert(heal.x+heal.width<=temp.x||heal.y>=temp.y+temp.height,'heal must not overlap temporary HP');
     await page.locator('[data-combat-view=kharvek]').click();
-    const marks=await page.locator('.charge-mark').evaluateAll(ns=>ns.map(n=>n.getBoundingClientRect().y));assert.equal(new Set(marks).size,1,'seven charges on one row');
+    const marks=await page.locator('.charge-mark').evaluateAll(ns=>ns.map(n=>n.getBoundingClientRect().toJSON()));
+    assert.equal(marks.length,7);assert(marks.every(r=>r.width>=44&&r.height>=44&&r.left>=0&&r.right<=width),'seven accessible charge controls');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile horizontal overflow');
     await capture('mobile-'+width);
     await tab('Journal');assert((await page.locator('#entryText').boundingBox()).y<600,'capture reachable without long header');

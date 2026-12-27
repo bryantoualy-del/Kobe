@@ -1,3 +1,4 @@
+import {rollAttackBlessing} from './social.js';
 import {glyph,spellGlyph,utilityGlyph} from './icons.js';
 import {kharvekActions} from './kharvek-ui.js';
 import {quickActions} from './combat-ui.js';
@@ -44,6 +45,9 @@ function source(spell){
   const slug=spell.id==='tiny-hut'?'petite-hutte-de-leomund':spell.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
   return 'https://www.aidedd.org/dnd/sorts.php?vf='+slug;
 }
+function castLabel(level){
+ return level==='ritual'?'Lancer · Rituel':Number(level)>0?`Lancer · N${level}`:'Lancer';
+}
 function levelPicker(s,spell){
  if(!spell.level)return '';
  const choices=availableLevels(s,spell);
@@ -71,6 +75,7 @@ function spellSheet(state, spell) {
   if (!spell) return '<p class="grimoire-empty-detail">Sélectionne un sort pour voir sa fiche.</p>';
   const av=availability(state,spell);
   return `<article class="grimoire-sheet role-${roles[spell.categories[0]]}" data-spell-detail-id="${spell.id}">
+    <div class="grimoire-description" tabindex="0" role="region" aria-label="Description du sort">
     <header><span class="grimoire-glyph">${spellGlyph(spell.id)}</span>
       <div><h3>${esc(spell.name)}</h3><p>${spell.level?'Niveau '+spell.level:'Tour de magie'} · ${esc(spell.school)}</p></div>
     </header>
@@ -82,9 +87,12 @@ function spellSheet(state, spell) {
       <a href="${source(spell)}" target="_blank" rel="noopener noreferrer">Fiche AideDD ↗</a>
     </div>
     ${attackOptions(spell)}
+    </div>
+    <div class="grimoire-controls">
     <p class="grimoire-ready" data-book-availability data-ready="${av.ok}">${esc(av.label)}</p>
     <div class="grimoire-cast">${levelPicker(state,spell)}
-      <button type="button" data-cast="${spell.id}" class="primary" ${av.ok?'':'disabled'}>${utilityGlyph('bolt')} Lancer</button>
+      <button type="button" data-cast="${spell.id}" class="primary" ${av.ok?'':'disabled'}>${utilityGlyph('bolt')} <span data-cast-label>${castLabel(availableLevels(state,spell)[0]??(spell.ritual?'ritual':null))}</span></button>
+    </div>
     </div>
   </article>`;
 }
@@ -115,6 +123,10 @@ export function spellbookPanel(state) {
       ${['Tous','Sorts','Tours de magie','Zone'].map(f=>`<button type="button" data-offensive-filter="${f}" aria-pressed="${book.offensive===f}">${f}</button>`).join('')}
     </div>
     <div class="grimoire-grid">
+      <div class="grimoire-level-tabs" role="group" aria-label="Onglets de niveau">
+        ${[['all','Tous'],[0,'Tours'],[1,'N1'],[2,'N2'],[3,'N3'],[4,'N4'],[5,'N5']].map(([value,label])=>
+          `<button type="button" data-book-level-tab="${value}" aria-pressed="${book.level===String(value)}">${label}</button>`).join('')}
+      </div>
       <div class="grimoire-list" aria-label="Catalogue des sorts et pouvoirs">
         <div class="grimoire-spells">${bookOrder.map(spell=>spellRow(state,spell)).join('')}</div>
         <section class="catalog-kharvek"><h3>Khar-Vek · ${state.resources.charges}/6</h3>
@@ -137,6 +149,9 @@ export function filterSpells(state, change={}) {
   const powerFilter=book.level==='all'&&!book.favorites;
   root.querySelector('#spell-search').value=book.query;
   root.querySelector('[data-book-level]').value=book.level;
+  for (const tab of root.querySelectorAll('[data-book-level-tab]')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.bookLevelTab===book.level));
+  }
   root.querySelector('[data-book-favorites]').setAttribute('aria-pressed',String(book.favorites));
   for(const b of root.querySelectorAll('[data-spell-filter],[data-offensive-filter]')){
     const active=b.hasAttribute('data-spell-filter')?b.dataset.spellFilter===book.role:b.dataset.offensiveFilter===book.offensive;
@@ -197,14 +212,16 @@ export function handleBookControl(state, target) {
     status.textContent=av.label;
     status.dataset.ready=av.ok;
     sheet.querySelector('[data-cast]').disabled=!av.ok;
+    sheet.querySelector('[data-cast-label]').textContent=castLabel(target.value);
   }
 }
 
 export function handleBookClick(state, target) {
-  const control=target.closest('[data-spell-filter],[data-offensive-filter],[data-book-favorites],[data-book-select]');
+  const control=target.closest('[data-spell-filter],[data-offensive-filter],[data-book-favorites],[data-book-select],[data-book-level-tab]');
   if(!control)return false;
   if(control.hasAttribute('data-spell-filter'))filterSpells(state,{role:control.dataset.spellFilter});
   else if(control.hasAttribute('data-offensive-filter'))filterSpells(state,{offensive:control.dataset.offensiveFilter});
+  else if(control.hasAttribute('data-book-level-tab'))filterSpells(state,{level:control.dataset.bookLevelTab});
   else if(control.hasAttribute('data-book-favorites'))filterSpells(state,{favorites:!book.favorites});
   else{
     filterSpells(state,{selected:control.dataset.bookSelect});
@@ -213,7 +230,7 @@ export function handleBookClick(state, target) {
   return true;
 }
 
-function show(title, body, onSubmit, anchor) {
+function show(title, body, onSubmit, anchor, {dismissWhileSubmitting=false}={}) {
   const d = document.createElement(anchor ? "section" : "dialog");
   d.className = "combat-dialog spell-dialog";
   d.innerHTML = `<form><h2>${esc(title)}</h2>${body}<p role="alert" class="form-error"></p><div class="actions">${onSubmit ? '<button type="submit" class="primary">Confirmer</button>' : ""}<button type="button" data-cancel>${onSubmit ? "Annuler" : "Fermer"}</button></div></form>`;
@@ -234,14 +251,25 @@ function show(title, body, onSubmit, anchor) {
       for (const el of d.querySelectorAll("[type=checkbox]"))
         if (el.name !== "target") p[el.name] = el.checked;
       p.targetIds = f.getAll("target");
+      if(dismissWhileSubmitting){
+        d.onclose=null;
+        d.close();
+      }
       const r = await onSubmit(p);
-      if (r?.ok) d.close();
+      if (r?.ok) {
+        if(dismissWhileSubmitting)d.remove();
+        else d.close();
+      }
       else
         d.querySelector(".form-error").textContent =
           r?.message ?? "Commande refusée.";
     } catch (e) {
       d.querySelector(".form-error").textContent = e.message;
     } finally {
+      if(dismissWhileSubmitting&&d.isConnected&&!d.open){
+        d.showModal();
+        d.onclose=()=>{if(!d.open)d.remove();};
+      }
       submit.disabled = false;
     }
   };
@@ -249,10 +277,11 @@ function show(title, body, onSubmit, anchor) {
 }
 export function openSpellDetail(id) {
   const s = spellById(id);
-  show(
+  const dialog = show(
     s.name,
     `<p class="spell-meta">${s.level ? "Niveau " + s.level : "Tour de magie"} · ${esc(s.school)} · ${esc(s.castTime)}<br>${esc(s.range)} · ${esc(durationLabel(s))}</p><p>${esc(s.summary)}</p><dl><dt>Composantes</dt><dd>${esc(s.components)}</dd><dt>Rituel</dt><dd>${s.ritual ? "Oui : +10 minutes, sans emplacement ; concentration pendant l’incantation" : "Non"}</dd><dt>Attaque / sauvegarde</dt><dd>${s.attack ? "Attaque +9 (CHA), critique : doubles dés" : s.save ? `${s.save} DD17 (CHA)` : "Aucune, sauf test indiqué dans l’effet"}</dd><dt>Surincantation</dt><dd>${esc(s.scaling)}</dd><dt>Cibles, conditions et interactions</dt><dd>${esc(s.conditions)}</dd><dt>Concentration et durée</dt><dd>${s.concentration ? "Remplace la concentration actuelle après confirmation. Fin si neutralisé, à 0PV, échec de CON, expiration ou décision." : "Pas de concentration après lancement."} ${s.seconds ? "Concentration pendant l’incantation longue ; interruption = échec sans dépenser l’emplacement." : ""}</dd><dt>Source / accès</dt><dd>${esc(s.source)} · ${esc(s.access)}</dd></dl><p class="muted">Résumé rédigé pour Kobe ; arbitrage du MJ pour narration, immunités et conditions non observées. Les cibles sans PV déclarés reçoivent une annonce chiffrée.</p>`,
   );
+  dialog.classList.add("spell-rules-dialog");
 }
 const dice = (n, faces) =>
   Array.from({ length: n }, () => {
@@ -282,7 +311,7 @@ export async function quickAttack(dispatch,target,mode,physical){
  let attackRolls;
  try{attackRolls=readRolls(physical,mode==='normal'?1:2,20);}
  catch(e){await RPGDialogs.alert(e.message);return;}
- const result=await dispatch('spell-cast',{spellId:'fire-bolt',level:0,targetIds:[target],eligible:true,components:true,attackMode:mode,attackRolls,rolls:dice(2,10)});
+ const result=await dispatch('spell-cast',{spellId:'fire-bolt',level:0,targetIds:[target],eligible:true,components:true,attackMode:mode,attackRolls,blessRoll:rollAttackBlessing(),rolls:dice(2,10)});
  if(!result?.ok)return;
  const pending=result.state.pendingResolutions.find(r=>r.sourceId===result.events[0].id&&r.kind==='spell');
  if(pending){
@@ -292,12 +321,12 @@ export async function quickAttack(dispatch,target,mode,physical){
 function hitDialog(r,state,dispatch){
  const dialog=document.createElement('dialog');
  dialog.className='combat-dialog hit-box';
- dialog.innerHTML=`<div class="eyebrow">Jet d’attaque · Trait de feu</div><div class="hit-roll">${r.attackTotal}</div><p>D20 ${r.natural} + 9</p><h2>Est-ce que l’attaque touche ?</h2><div class="hit-actions"><button class="hit-no" ${r.natural===20?'disabled':''}>Raté</button><button class="hit-yes" ${r.natural===1?'disabled':''}>${r.natural===20?'Critique':'Touché'}</button></div><button class="hit-options">Défenses et autres résultats</button>`;
+ dialog.innerHTML=`<div class="eyebrow">Jet d’attaque · Trait de feu</div><div class="hit-roll">${r.attackTotal}</div><p>D20 ${r.natural} + 9${r.blessRoll ? " + "+r.blessRoll+" (Bénédiction)" : ""}</p><h2>Est-ce que l’attaque touche ?</h2><div class="hit-actions"><button class="hit-no" ${r.natural===20?'disabled':''}>Raté</button><button class="hit-yes" ${r.natural===1?'disabled':''}>${r.natural===20?'Critique':'Touché'}</button></div>`;
  document.body.append(dialog);dialog.showModal();dialog.onclose=()=>dialog.remove();
  const apply=async outcome=>{dialog.close();const result=await dispatch('spell-resolve',{id:r.id,result:outcome,defense:'normal',rolls:outcome==='critical'?dice(4,10):[]});if(!result?.ok)hitDialog(r,state,dispatch);};
  dialog.querySelector('.hit-no').onclick=()=>apply('miss');
  dialog.querySelector('.hit-yes').onclick=()=>apply(r.natural===20?'critical':'hit');
- dialog.querySelector('.hit-options').onclick=()=>{dialog.close();openSpellResolve(r.id,state,dispatch);};
+
 }
 export async function openSpellCast(id,s,dispatch,selectedLevel){
  const spell=spellById(id);
@@ -316,7 +345,7 @@ export function openSpellResolve(id, s, dispatch) {
   const r = s.pendingResolutions.find((r) => r.id === id),
     spell = spellById(r.spellId);
   let fields =
-    `<p>${esc(s.combat.targets.find((t) => t.id === r.targetIds[0])?.name ?? r.targetIds[0])} · ${spell.attack ? "Attaque " + r.attackTotal + " (d20 " + r.natural + ")" : spell.save + " DD17"} · ${r.amount ?? 0} dégâts bruts</p>` +
+    `<p>${esc(s.combat.targets.find((t) => t.id === r.targetIds[0])?.name ?? r.targetIds[0])} · ${spell.attack ? "Attaque " + r.attackTotal + " (d20 " + r.natural + ")" : spell.save + " DD17"}${spell.attack ? "" : ` · ${r.amount ?? 0} dégâts bruts`}</p>` +
     select(
       "result",
       "Résultat annoncé par le MJ",
@@ -364,7 +393,7 @@ export function openSpellResolve(id, s, dispatch) {
     if (spell.attack && p.result === "critical")
       p.rolls = readRolls(p.rolls, ...diceFor(spell, r.level, true));
     return dispatch("spell-resolve", p);
-  });
+  }, undefined, {dismissWhileSubmitting:spell.id==="fire-bolt"});
 }
 export function openSpellControl(mode, s, dispatch) {
   if (mode.startsWith("slot:")) {

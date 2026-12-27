@@ -23,7 +23,7 @@ try{for(const engine of [chromium,webkit]){
  const shot=async name=>page.screenshot({path:`screenshots/layout/${engine.name()}-${width}-${phase}-${name}.png`});
  await shot('combat');
  if(phase==='after'){
-  const next=await page.locator('[data-action=end-turn]').boundingBox();
+  const next=await page.locator('[data-action=local-next-turn]').boundingBox();
   assert(next.x>=0&&next.x+next.width<=width&&next.y+next.height<844,'end turn in viewport');
   for(const selector of ['[data-action=heal]','[data-action=damage]','[data-cast=fireball]']){
     const box=await page.locator(selector).boundingBox();

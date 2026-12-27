@@ -97,6 +97,7 @@ const desk=document.createElement('article');desk.className='session-desk';desk.
  <div class="session-main-grid">
   <section class="session-timeline"><header><div><span>Chronologie</span><h3>Repères de la séance</h3></div><strong id="sessionCount"></strong></header><input id="entrySearch" type="search" placeholder="Rechercher un repère" aria-label="Rechercher un repère"><div id="entryList"></div></section>
   <aside class="session-side">
+   <button type="button" data-expand-notes aria-haspopup="dialog">Agrandir les notes</button>
    <label class="session-notes"><span>Notes libres</span><textarea id="sessionNotes" placeholder="Impressions, dialogues, théorie en cours, détails à trier plus tard…"></textarea><small>Sauvegarde automatique.</small></label>
    <section class="social-shortcuts"><span>Actions de Kobe</span><div>${SOCIAL_ACTIONS.map((x,i)=>`<button data-social-shortcut="${i}">${x[0]}</button>`).join('')}</div></section>
   </aside>
@@ -105,6 +106,9 @@ const desk=document.createElement('article');desk.className='session-desk';desk.
  <section class="session-export"><div><span>Fin de séance</span><b>Import Obsidian en un geste</b><small>Télécharge le paquet, puis laisse le plugin de la Compagnie le classer directement dans ton coffre.</small></div><div><button id="previewMarkdown">Aperçu</button><button id="setupObsidian">Installer le plugin</button><button id="exportObsidian" class="btn-gold">1 · Télécharger</button><button id="openObsidian">2 · Ouvrir Obsidian</button><button id="closeSession" class="session-close">Clore la session</button></div></section>
  <section id="markdownPreview" class="session-preview" hidden><header><b>Aperçu de la note Obsidian</b><div class="session-preview-actions"><button id="copyMarkdown">Copier</button><button id="collapseMarkdown">Replier</button></div></header><pre></pre></section>
  <details class="session-archives"><summary>Sessions archivées <span id="archiveCount"></span></summary><div id="archiveList"></div></details>
+ <dialog class="session-dialog session-notes-editor" aria-labelledby="expandedNotesTitle">
+   <header><h3 id="expandedNotesTitle">Notes libres</h3><button type="button" data-close-notes>Terminé</button></header>
+ </dialog>
  <dialog id="personEditor" class="session-dialog"><form method="dialog"><header><h3 id="personEditorTitle">Personne</h3><button value="cancel" aria-label="Fermer">×</button></header><div id="personEditorBody"></div></form></dialog>
  <dialog id="obsidianSetup" class="session-dialog obsidian-setup"><form method="dialog"><header><div><span class="session-kicker">Installation unique</span><h3>Plugin « Compagnie Créole Session Importer »</h3></div><button value="cancel" aria-label="Fermer">×</button></header><ol><li>Dans Obsidian, installe puis active le module communautaire <b>BRAT</b>.</li><li>Dans BRAT, choisis <b>Add beta plugin</b> et saisis <code>bryantoualy-del/Kentaro</code>.</li><li>Sélectionne la dernière version puis active <b>Compagnie Créole Session Importer</b> dans les modules installés.</li><li>Avant la séance, lance <b>Préparer une session de la Compagnie</b> pour choisir la distribution et ouvrir le compagnon.</li><li>À la fin : télécharge le ZIP, ouvre Obsidian, touche l’icône lune et sélectionne le fichier.</li><li>Vérifie l’aperçu puis touche <b>Importer dans ce coffre</b>.</li></ol><p>Le plugin travaille entièrement en local. Obsidian reste le registre permanent et les PNJ préparés mais absents ne sont pas exportés.</p><button value="cancel" class="btn-gold">J’ai compris</button></form></dialog>
  <div class="session-toast" id="sessionToast" role="status"></div>`;
@@ -144,6 +148,18 @@ document.addEventListener('kobe-session-add',e=>{const detail=e.detail||{},text=
 q('#cancelEntryEdit').onclick=()=>{editingEntry=-1;entryText.value='';q('#addEntry').textContent='Ajouter';q('#cancelEntryEdit').hidden=true;renderPnjCapture()};
 q('#entryFilters').onclick=e=>{const b=e.target.closest('[data-entry-filter]');if(b){entryFilter=b.dataset.entryFilter;renderEntries()}};
 q('#entryList').onclick=async e=>{const edit=e.target.closest('[data-edit-entry]'),del=e.target.closest('[data-delete-entry]'),promote=e.target.closest('[data-promote-entry]');if(edit){editingEntry=Number(edit.dataset.editEntry);const item=data.active.entries[editingEntry];entryType.value=item.type;renderPnjCapture(item.personId||'',item.pnjKind||'information');entryText.value=item.text;entryText.focus();q('#addEntry').textContent='Mettre à jour';q('#cancelEntryEdit').hidden=false}if(del){data.active.entries.splice(Number(del.dataset.deleteEntry),1);persist();renderEntries()}if(promote){const index=Number(promote.dataset.promoteEntry),item=data.active.entries[index];editPerson('',{note:item.text,sourceEntryIndex:index})}};
+const notesDialog=q('.session-notes-editor'), notesLabel=notes.closest('label');
+const expandNotes=q('[data-expand-notes]');
+expandNotes.onclick=()=>{
+ notesDialog.append(notesLabel);
+ notesDialog.showModal();
+ notes.focus();
+};
+q('[data-close-notes]').onclick=()=>notesDialog.close();
+notesDialog.onclose=()=>{
+ expandNotes.after(notesLabel);
+ expandNotes.focus({preventScroll:true});
+};
 title.oninput=()=>{data.active.title=title.value;persist()};date.onchange=()=>{data.active.date=date.value||isoDate();persist()};notes.oninput=()=>{data.active.notes=notes.value;persist()};
 q('.social-shortcuts').onclick=e=>{const b=e.target.closest('[data-social-shortcut]');if(!b)return;const action=SOCIAL_ACTIONS[Number(b.dataset.socialShortcut)];data.active.entries.push({id:uid(),type:'Événement',text:`${action[0]} — ${action[1]}`,createdAt:new Date().toISOString()});api.log(`♜ ${action[0]} consigné dans le carnet.`);persist();renderEntries();notify(`${action[0]} consigné ✓`)};
 

@@ -9,15 +9,25 @@ export function parseInvite(text) {
   if(url.username||url.password||url.hash||url.search||!(url.protocol==='wss:'||(url.protocol==='ws:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname))))throw Error('Serveur wss:// requis.');
   return {endpoint:url.href,room,token};
 }
-export function tacticalState(s,epoch) {
+export function tacticalState(s,epoch,room) {
   return {characterId:'kobe',characterName:s.profile.name,portrait:'',stateEpoch:epoch,stateRevision:s.revision,
     hp:{current:s.hp.current,max:s.hp.max,temp:s.hp.temp},ac:s.profile.ac,statuses:[...s.combat.conditions],
+    ...(room?{inspirations:s.effects.filter(effect=>effect.kind==='inspiration'&&effect.room===room&&effect.sharedTarget)
+      .slice(-20).map(effect=>({id:effect.id,target:effect.sharedTarget,room,expiresAt:effect.expiresAt}))}:{}),
     concentration:!!s.concentration,turn:{action:s.economy.actionAvailable,bonus:s.economy.bonusAvailable,reaction:s.economy.reactionAvailable}};
 }
 export function publicGroup(rows) {
   return (Array.isArray(rows)?rows:[]).slice(0,100).map(r=>{
     const row={id:String(r.id??''),name:String(r.name??'').slice(0,100),kind:r.kind,activeTurn:r.activeTurn===true,
       conditions:(Array.isArray(r.conditions)?r.conditions:[]).map(c=>String(c?.name??c).slice(0,80))};
+    if(r.companionId==='kobe'){
+      const blessing=r.conditions?.find?.(c=>c.origin==='rpg-table-blessing'&&typeof c.effectId==='string');
+      if(blessing)row.blessing=blessing.effectId.slice(0,200);
+    }
+    if(['rufus','kentaro','wonq'].includes(r.companionId)){
+      if(typeof r.usedInspiration==='string')row.usedInspiration=r.usedInspiration;
+      row.inspired=(Array.isArray(r.conditions)?r.conditions:[]).some(c=>c.origin==='rpg-table-inspiration');
+    }
     if(typeof r.companionId==='string')row.companionId=r.companionId.slice(0,80);
     if(Number.isFinite(r.initiative))row.initiative=r.initiative;
     if(['player','ally'].includes(r.kind)){
@@ -53,8 +63,8 @@ export function createConnect({store,WebSocketImpl=globalThis.WebSocket,onChange
     const shared=active&&(view.connected||Boolean(view.session));
     const signalled=Boolean(key&&(sent.has('end-'+key)||Object.hasOwn(state.receipts,'end-'+key)));
     const canSignal=Boolean(shared&&view.connected&&view.gmOnline&&!view.sessionStale&&key&&
-      state.turn.tableKey===key&&state.combat.phase==='active'&&!signalled);
-    return {...view,shared,canSignal,signalled,pending:[...pending.values()].map(x=>({event:x.event,revision:x.revision})),sent:[...sent.values()]};
+      state.combat.phase==='active'&&!signalled);
+    return {...view,room:invite?.room,shared,canSignal,signalled,pending:[...pending.values()].map(x=>({event:x.event,revision:x.revision})),sent:[...sent.values()]};
   }
   const publish=()=>onChange(status());
   const note=text=>{view.status=String(text).slice(0,300);publish();};
@@ -66,7 +76,7 @@ export function createConnect({store,WebSocketImpl=globalThis.WebSocket,onChange
     const state=store.getState();
     if(state.revision<lastRevision)epoch=uuid();
     lastRevision=state.revision;
-    const value=tacticalState(state,epoch);
+    const value=tacticalState(state,epoch,invite?.room);
     // A private roll or a tab change advances the store without changing the public table.
     const {stateRevision,...publicFields}=value;
     const fingerprint=canonical(publicFields);
@@ -133,6 +143,13 @@ export function createConnect({store,WebSocketImpl=globalThis.WebSocket,onChange
           sessionRevision=sr;view.sessionStale=false;
           view.session={activeName,activeCharacterId,activeParticipantId,round,phase};
           turnKey=null;
+          if(phase==='fight'){
+            for(const [id,item] of pending){
+              if(!['initiative:request','initiative:retry'].includes(item.event.type))continue;
+              pending.delete(id);
+              ack(id,'initiative-closed-by-gm');
+            }
+          }
           if(phase==='fight'&&activeCharacterId==='kobe'&&!markerOnly&&typeof combatId==='string'&&combatId&&
              typeof activeParticipantId==='string'&&activeParticipantId&&Number.isSafeInteger(turnStartRevision)&&turnStartRevision>=0){
             const key=await operationId(scope(),{id:canonical([combatId,activeParticipantId,turnStartRevision])});
@@ -155,6 +172,9 @@ export function createConnect({store,WebSocketImpl=globalThis.WebSocket,onChange
       ack(e.id,'received-no-local-mutation');return;
     }
     if(['hp:set','tempHp:set','conditions:set','initiative:request','initiative:retry'].includes(e.type)){
+      if(view.session?.phase==='fight'&&['initiative:request','initiative:retry'].includes(e.type)){
+        ack(e.id,'initiative-closed-by-gm');return;
+      }
       const id=await operationId(scope(),e);if(g!==generation)return;
       const old=store.getState().receipts[id];
       if(old){
@@ -195,9 +215,10 @@ export function createConnect({store,WebSocketImpl=globalThis.WebSocket,onChange
       const run=async()=>{
         if(!status().canSignal)return false;
         const key=turnKey,id='end-'+key,state=store.getState();
-        if(!this.sendEvent('turn:end-request',{turn:state.turn.startRevision,actionId:key},id))return false;
-        const result=await store.dispatch({id,actorId:'kobe',origin:'player',expectedRevision:state.revision,type:'turn-end',payload:{tableKey:key}});
-        if(!result.ok)note('Fin signalée au MJ · sauvegarde du tour local indisponible.');
+        const result=await store.dispatch({id,actorId:'kobe',origin:'player',expectedRevision:state.revision,type:'turn-end',payload:state.turn.tableKey===key?{tableKey:key}:{}});
+        if(!result.ok)return false;
+        if(!this.sendEvent('turn:end-request',{turn:state.turn.startRevision,actionId:key},id))
+          note('Tour terminé localement · signal au MJ indisponible.');
         return true;
       };
       const result=chain.then(run);
