@@ -196,8 +196,11 @@ test('fire bolt: damage is revealed only after hit, with fire type',()=>{
 test('fire bolt attack is shown as structured d20 before the hit decision',()=>{
  const app=fs.readFileSync(path.join(root,'src/ui/app.js'),'utf8');
  const spell=fs.readFileSync(path.join(root,'src/ui/spell-ui.js'),'utf8');
- assert.match(app,/title:'Trait de feu · Jet d’attaque'/);
- assert.match(app,/attack:\{dice:\[pending\.natural\],bonus:9\+\(pending\.blessRoll\?\?0\),total:pending\.attackTotal\}/);
+ assert.match(spell,/Jet d’attaque · Trait de feu/);
+ assert.match(spell,/\$\{r\.attackTotal\}/);
+ assert.match(spell,/D20 \$\{r\.natural\} \+ 9/);
+ assert.match(spell,/class="hit-no"[^>]*>Raté<\/button>/);
+ assert.match(spell,/class="hit-yes"/);
  assert.match(spell,/dialog\.close\(\);const result=await dispatch\('spell-resolve'/);
  assert.match(app,/damages:\[\{amount:Number\(effective\[1\]\),type:'fire'\}\]/);
 });

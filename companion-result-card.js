@@ -164,7 +164,13 @@
       if(!Number.isFinite(effect.amount))continue;
       body.appendChild(figure(safe(effect.label)||'PROTECTION',effect.amount,'temp','temporary'));
     }
+    detailLine(body,action.detail);
     if(!body.children.length)return false;
+    if(typeof action.undo==='function'){
+      const undo=doc.createElement('button');undo.type='button';undo.className='crf-undo';
+      undo.textContent='Annuler';undo.setAttribute('aria-label','Annuler la dernière action');
+      undo.onclick=()=>{undo.disabled=true;action.undo();};body.appendChild(undo);
+    }
     if(id) { renderedActionIds.add(id);if(renderedActionIds.size>300)renderedActionIds.delete(renderedActionIds.values().next().value); }
     // The ribbon observer runs in a later microtask. Mark this action's ribbon text
     // as already presented so it cannot replace the structured result.
