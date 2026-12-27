@@ -111,7 +111,10 @@ try{
  assert.equal(await page.locator('#ribbon:not([hidden])').count(),0);
  await canvas.waitFor({state:'detached'});
  await damage.waitFor();
- assert.match(await page.locator('#ribbon .rb').textContent(),/DD17.*feu bruts/i);
+ const potentialCard=page.locator('#companion-result-focus:not([hidden])');
+ const outcomes=(await potentialCard.innerText()).match(/DEX DD17\s*·\s*Échec : (\d+) feu\s*·\s*Réussite : (\d+) dégâts/i);
+ assert.ok(outcomes,'both save outcomes visible in result card');
+ assert.equal(Number(outcomes[2]),Math.floor(Number(outcomes[1])/2));
  assert.equal(await page.locator('dialog[open]').count(),0);
  await context.close();
  console.log('Boule de feu Table Libre : annonce, WebGL allégé et fin du FX PASS');

@@ -90,6 +90,7 @@ function saveEffect(s, c, r, id) {
 export function spellCommand(s, c) {
   const p = c.payload ?? {},
     b = s.combat;
+  let spellPotential;
   let label,
     kind = "info",
     targetIds = [],
@@ -321,6 +322,13 @@ export function spellCommand(s, c) {
               : null,
           });
         rolls = [...rolls, ...(p.attackRolls ?? [])];
+        if (p.table === true && !spell.attack) {
+          const outcome = `${spell.save} DD17 · Échec : ${amount} ${spell.damageType ?? ""} · Réussite : ${spell.half ? Math.floor(amount / 2) : 0} dégâts`;
+          spellPotential = {name:spell.name,amount,damageType:spell.damageType??null,
+            dice:p.rolls??[],formula:dice?`${p.rolls.length}d${dice[1]}`:'',detail:outcome};
+          label = `${spell.name} N${level} · ${outcome} · ${spell.summary}`;
+          break;
+        }
         label = `${spell.name} N${level} · ${spell.attack ? `attaque ${natural}+9${blessRoll ? "+" + blessRoll : ""} = ${natural + 9 + blessRoll}` : spell.save + " DD17"} · ${amount && !spell.attack ? amount + " " + spell.damageType + " bruts · " : ""}${p.table===true?'à annoncer à la table':targetIds.length+' résultat(s) MJ attendu(s)'}`;
       } else if (spell.id === "dispel-magic") {
         if(p.table===true){
@@ -556,5 +564,5 @@ export function spellCommand(s, c) {
     default:
       return null;
   }
-  return { label, kind, targetIds, costs, rolls, options: structuredClone(p) };
+  return { label, kind, targetIds, costs, rolls, options: { ...structuredClone(p), ...(spellPotential ? {spellPotential} : {}) } };
 }

@@ -67,3 +67,13 @@ test('Personal group editor is atomic and ends concentration on incapacitation',
  const invalid=transition(result.state,command(result.state,'self-correct',{hp:100,temp:5,ac:17,reaction:false,concentration:'',conditions:[]}));
  assert.equal(invalid.ok,false);assert.equal(result.state.hp.current,40);
 });
+
+test('Table Libre fireball shares one roll and reports rounded save outcomes',()=>{
+ const before=initialState();
+ const result=run(before,'spell-cast',{spellId:'fireball',table:true,level:3,rolls:[1,2,2,2,2,2,2,2]});
+ const potential=result.events[0].options.spellPotential;
+ assert.equal(potential.amount,15);
+ assert.match(potential.detail,/Échec : 15.*Réussite : 7/);
+ assert.equal(result.state.slots[3],before.slots[3]-1);
+ assert.equal(result.state.pendingResolutions.length,0);
+});

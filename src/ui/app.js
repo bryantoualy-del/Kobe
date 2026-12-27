@@ -251,6 +251,15 @@ async function dispatch(type,payload){
       updateRibbon(r,type);
       combatFx=effect;
     }
+    const spellEvent=type==='spell-cast'&&r.ok&&!r.replay?r.events?.at(-1):null;
+    const spellPotential=spellEvent?.options?.spellPotential;
+    const spellUndo=state.undo?.commandId;
+    if(spellPotential&&window.CompanionResultFocus?.showStructured?.({
+      eventId:spellEvent.id,title:spellPotential.name,attack:spellPotential.attack,detail:spellPotential.detail,
+      damages:spellPotential.damageType?[{amount:spellPotential.amount,type:spellPotential.damageType,dice:spellPotential.dice,formula:spellPotential.formula}]:[],
+      potential:true,
+      undo:spellUndo?()=>{if(state.undo?.commandId===spellUndo)void dispatch('undo',{commandId:spellUndo});}:undefined
+    }))resultRibbon.hidden=true;
     // Show only dice already accepted by the engine; no reroll or second journal write.
     if(r.ok&&!r.replay&&(type==='kharvek-power'||(type==='mantle'&&payload?.survivors===true))){
       const event=r.events?.at(-1),dice=event?.rolls;
