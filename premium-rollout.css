@@ -41,5 +41,10 @@
 }
 
 @media (max-width:720px) {
- .app .turn-header .rpg-ds-characteristics { display:none; }
+ .app .turn-header .rpg-ds-characteristics,
+ .app .turn-vitals .turn-metric[title],
+ .app .turn-header .ds-icon,
+ .app .turn-strip .ds-icon,
+ .app .turn-dock .ds-icon { display:none; }
+ .app .turn-vitals .turn-metric { display:grid; white-space:nowrap; gap:4px; }
 }
