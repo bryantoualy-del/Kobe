@@ -16,6 +16,7 @@
 .app .turn-vitals .turn-metric { display:flex; flex-wrap:wrap; justify-content:center; gap:3px; white-space:normal; }
 .turn-metric .ds-icon { width:17px; height:17px; }
 .app .turn-strip .ds-icon,.app .turn-dock .ds-icon { width:17px; height:17px; }
+.app #cc-turnbar-standard [data-rpg-economy-glow=reaction] { --rpg-economy-glow:#e879f9; }
 @media (min-width:1000px) and (orientation:landscape) {
  .app .top.turn-header { grid-template-columns:minmax(178px,.8fr) minmax(270px,1.15fr) minmax(375px,1.65fr)!important; gap:4px 10px; align-items:center; }
  .app .turn-identity { grid-area:1 / 1; align-self:end; }
@@ -37,7 +38,6 @@
  .app .turn-header .turn-value { font-size:12px; }
  .app .turn-header .turn-metric { min-height:38px; padding-inline:1px; }
  .app .turn-header .turn-metric b { font-size:16px; }
- .app .turn-strip .turn-eco-state[data-action=toggle-reaction] { --rpg-economy-color:#e879f9; border-color:#e879f9; }
 }
 
 @media (max-width:720px) {
