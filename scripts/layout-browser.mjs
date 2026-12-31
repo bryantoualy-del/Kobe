@@ -16,7 +16,7 @@ try{for(const engine of [chromium,webkit]){
  const browser=await engine.launch();try{for(const width of [375,390,430,1180]){for(const phase of ['before','after']){
  const context=await browser.newContext({viewport:{width,height:width===1180?820:844},hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
  const page=await context.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/${phase}/index.html`);
- const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(name=>[...document.querySelectorAll('[role=tab]')].some(e=>(e.getAttribute('aria-label')||e.textContent)===name&&e.getAttribute('aria-selected')==='true'),name);await page.evaluate(()=>scrollTo(0,0));};
+ const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(name=>[...document.querySelectorAll('[role=tab]')].some(e=>(e.getAttribute('aria-label')||e.textContent).trim()===name&&e.getAttribute('aria-selected')==='true'),name);await page.evaluate(()=>scrollTo(0,0));};
  await tab('Sorts & pouvoirs');
  for(const id of ['fireball','healing-word','circle-of-power','slow']){await page.locator(`[data-favorite="${id}"]`).click();await page.waitForFunction(id=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.preferences.favorites.includes(id),id);}
  await tab('Combat');
@@ -40,7 +40,12 @@ try{for(const engine of [chromium,webkit]){
     const gap=dock.y-cockpit.y-cockpit.height;
     assert(gap>=0&&gap<=58,'cockpit leaves a modest gap above the dock: '+gap);
     const header=await page.locator('.turn-header').boundingBox();
-    assert(header.height<=100,'PV and healing controls share the compact landscape header');
+    assert(header.height<=175,'PV, healing and characteristics share the compact landscape header');
+    const characteristicButtons=await page.locator('.rpg-ds-characteristic button').evaluateAll(buttons=>buttons.map(button=>{
+      const box=button.getBoundingClientRect();return {width:box.width,height:box.height,right:box.right};
+    }));
+    assert.equal(characteristicButtons.length,12,'six characteristics with separate tests and saves');
+    assert(characteristicButtons.every(box=>box.width>=44&&box.height>=44&&box.right<=width),'accessible characteristics controls');
     const board=await page.locator('.turn-board').boundingBox();
     const sidebar=await page.locator('.turn-sidebar').boundingBox();
     assert(Math.abs(board.height-sidebar.height)<=1,'combat columns share a baseline');

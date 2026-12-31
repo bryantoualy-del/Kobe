@@ -24,7 +24,7 @@ try{
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(url+'#roster='+Buffer.from(JSON.stringify(roster)).toString('base64url'));
-   const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(label=>[...document.querySelectorAll('[role=tab]')].some(el=>el.textContent===label&&el.getAttribute('aria-selected')==='true'),name);};
+   const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(label=>[...document.querySelectorAll('[role=tab]')].some(el=>el.textContent.trim()===label&&el.getAttribute('aria-selected')==='true'),name);};
    const capture=name=>page.screenshot({path:'screenshots/'+engine.name()+'-v11-'+name+'.png'});
    await page.getByText('Prêt hors ligne',{exact:true}).waitFor();
    await capture('combat');
@@ -110,7 +110,7 @@ try{
    await page.locator('#inventoryObjectList').getByText('Flûte').waitFor();
    await tab('Social');
    await page.locator('[data-social-view=profile]').click();await page.locator('[data-roll=Persuasion]').waitFor();
-   assert.equal(await page.locator('[data-roll]').count(),31);
+   assert.equal(await page.locator('#v3-root [data-roll]').count(),31);
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.locator('[data-roll=Persuasion]').click();
    const overlay=page.locator('#ccDiceOverlay.open[data-dismissable="1"]');await overlay.waitFor();

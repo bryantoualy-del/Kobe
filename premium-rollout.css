@@ -39,3 +39,7 @@
  .app .turn-header .turn-metric b { font-size:16px; }
  .app .turn-strip .turn-eco-state[data-action=toggle-reaction] { --rpg-economy-color:#e879f9; border-color:#e879f9; }
 }
+
+@media (max-width:720px) {
+ .app .turn-header .rpg-ds-characteristics { display:none; }
+}

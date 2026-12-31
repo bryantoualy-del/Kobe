@@ -11,7 +11,7 @@ try{for(const engine of [chromium,webkit]){const browser=await engine.launch();t
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state);
  const wait=predicate=>page.waitForFunction(predicate);
- const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(n=>[...document.querySelectorAll('[role=tab]')].some(e=>(e.getAttribute('aria-label')||e.textContent)===n&&e.getAttribute('aria-selected')==='true'),name);};
+ const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(n=>[...document.querySelectorAll('[role=tab]')].some(e=>(e.getAttribute('aria-label')||e.textContent).trim()===n&&e.getAttribute('aria-selected')==='true'),name);};
  const next=async()=>{const n=(await state()).turn.startRevision;await page.locator('[data-action=local-next-turn]').click();await page.waitForFunction(n=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.turn.startRevision===n+1,n);};
  const shot=async name=>{await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`screenshots/v12/${engine.name()}-${width}-${name}.png`,fullPage:true});};
  await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('.support-cockpit').waitFor();
