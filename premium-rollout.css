@@ -48,3 +48,15 @@
  .app .turn-dock .ds-icon { display:none; }
  .app .turn-vitals .turn-metric { display:grid; white-space:nowrap; gap:4px; }
 }
+
+@media (min-width:1000px) and (min-height:540px) and (max-height:739px) and (orientation:landscape) {
+ .app.shell:has(>.support-cockpit) {
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height:0;
+  padding-bottom:0!important;
+ }
+ .app:has(>.support-cockpit) > .turn-dock { position:static!important; flex-shrink:0; }
+ .app > .support-cockpit { min-height:0; flex:1 1 0; overflow:auto; overscroll-behavior:contain; }
+}
