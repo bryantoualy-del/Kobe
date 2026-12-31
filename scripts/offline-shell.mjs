@@ -9,7 +9,8 @@ const sourceMime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.cs
 const mime={...sourceMime,'.png':'image/png','.webmanifest':'application/manifest+json'};
 // Bundle only compact battle icons; 800px source artwork remains in the repository.
 const icons=(await readdir('assets/icons',{recursive:true})).filter(name=>extname(name)==='.png' && (!name.includes('/') || (name.startsWith('damage/') && !name.endsWith('_64.png')))).sort();
-const paths=['index.html','rpg-visual-types.js','site.webmanifest',...icons.map(name=>'assets/icons/'+name),'companion-result-card.js','companion-result-card.css','vfx-gallery.html',...(await readdir('src',{recursive:true})).filter(p=>sourceMime[extname(p)]).map(p=>'src/'+p).sort()];
+const premiumIcons=(await readdir('assets/icons',{recursive:true})).filter(name=>/^(gold|shared)\/.*\.(png|webp)$/.test(name)).sort();
+const paths=['index.html','premium-rollout.css','design-system/characteristics/v1.0.1/characteristics.css',...premiumIcons.map(name=>'assets/icons/'+name),'rpg-visual-types.js','site.webmanifest',...icons.map(name=>'assets/icons/'+name),'companion-result-card.js','companion-result-card.css','vfx-gallery.html',...(await readdir('src',{recursive:true})).filter(p=>sourceMime[extname(p)]).map(p=>'src/'+p).sort()];
 const digest=createHash('sha256'),assets={};
 for(const path of paths){
  const bytes=await readFile(path),type=mime[extname(path)],compressed=type.startsWith('text/')||type==='application/manifest+json';

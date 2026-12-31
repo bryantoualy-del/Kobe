@@ -1,3 +1,4 @@
+import {characteristics, goldIcon, sharedIcon} from './premium-rollout.js';
 import {conditionButton, openConditions} from './condition-ui.js';
 import {playCombatVfx,vfxForCommand,cinematicFx,setCinematicFx} from './kobe-vfx.js';
 import {canAct} from '../kobe/combat.js';
@@ -48,13 +49,17 @@ function header(){
    <div class="turn-identity"><img src="./src/ui/emblem.webp" alt="Emblème de Kobe"><div><h1>Kobe Kozzo</h1><p>Barde 10 · Collège du Glamour</p><span class="identity-title">Le Tambour Ardent</span></div></div>
    <div class="turn-vitals">
      <div class="turn-hp">
-       <label class="turn-value"><input id="hp" type="number" min="0" max="${state.hp.max}" aria-label="PV actuels de Kobe" value="${state.hp.current}"> / ${state.hp.max} PV</label>
+       <label class="turn-value"><input id="hp" type="number" min="0" max="${state.hp.max}" aria-label="PV actuels de Kobe" value="${state.hp.current}"> / ${state.hp.max} ${goldIcon('statistics/hp')} PV</label>
        <div class="hp-actions">${button('damage','Dégâts','mini')}${button('heal','Soin','mini')}</div>
      </div>
-     <label class="turn-value tempstat"><input id="tempHpInput" type="number" min="0" max="10000" aria-label="PV temporaires de Kobe" value="${state.hp.temp}"> PV temp.</label>
-     <span class="turn-metric">CA <b>${state.profile.ac}</b></span><span class="turn-metric">DD <b>17</b></span>
+     <label class="turn-value tempstat"><input id="tempHpInput" type="number" min="0" max="10000" aria-label="PV temporaires de Kobe" value="${state.hp.temp}"> ${goldIcon('statistics/hp')} PV temp.</label>
+     <span class="turn-metric">${goldIcon('statistics/armor-class')} CA <b>${state.profile.ac}</b></span>
+     <span class="turn-metric">${goldIcon('statistics/spell-save-dc')} DD <b>17</b></span>
+     <span class="turn-metric" title="Bonus de maîtrise">${goldIcon('statistics/proficiency')} Maîtrise <b>+4</b></span>
+     <span class="turn-metric" title="Dés de vie">${goldIcon('statistics/hit-dice')} Dés de vie <b>${state.combat.hitDice}/10</b></span>
    </div>
    ${conditionButton(state)}
+   ${characteristics()}
  </header>`;
 }
 
@@ -83,7 +88,12 @@ function renderTableControls(v=table?.status()){
  }
  const turnButton=mount.querySelector('.turn-finish');
  if(turnButton){
-   if(turnButton.textContent!==buttonText)turnButton.textContent=buttonText;
+   if(turnButton.dataset.label!==buttonText){
+     turnButton.dataset.label=buttonText;
+     turnButton.replaceChildren();
+     turnButton.insertAdjacentHTML('beforeend',goldIcon('actions/end-turn'));
+     turnButton.append(' '+buttonText);
+   }
    turnButton.disabled=shared&&!canSignal;
    if(turnButton.disabled)delete turnButton.dataset.action;
    else turnButton.dataset.action=shared?'signal-turn-end':'local-next-turn';
@@ -103,15 +113,15 @@ function turnbar(){
  const able=canAct(state);
  return `<section id="cc-turnbar-standard" class="turnbar turn-strip" aria-label="Barre de tour">
    <strong class="turn-number">Tour ${state.turn.startRevision+1}</strong>
-   <button data-action="initiative" aria-label="Lancer l’initiative">Initiative +4</button>
-   <button type="button" class="turn-eco-state ${state.economy.actionAvailable?'':'is-used'}" data-action="toggle-action" ${state.economy.actionAvailable?'data-rpg-economy-glow="action"':''} ${state.economy.actionAvailable&&(!active||!able)?'disabled':''} aria-label="Action ${state.economy.actionAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">⚔ Action <small>${state.economy.actionAvailable?'Disponible':'Utilisée · ↻'}</small></button>
-   <button type="button" class="turn-eco-state ${state.economy.bonusAvailable?'':'is-used'}" data-action="toggle-bonus" ${state.economy.bonusAvailable?'data-rpg-economy-glow="bonus"':''} ${state.economy.bonusAvailable&&(!active||!able)?'disabled':''} aria-label="Action bonus ${state.economy.bonusAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">✦ Bonus <small>${state.economy.bonusAvailable?'Disponible':'Utilisée · ↻'}</small></button>
-   <button class="turn-eco-state ${state.economy.reactionAvailable?'':'is-used'}" data-action="toggle-reaction" ${state.economy.reactionAvailable?'data-rpg-economy-glow="reaction"':''} ${state.economy.reactionAvailable&&!able?'disabled':''} aria-label="Réaction ${state.economy.reactionAvailable?'disponible, toucher pour consommer':'dépensée, toucher pour restaurer'}">↩ Réaction <small>${state.economy.reactionAvailable?'Disponible':'Dépensée · ↻'}</small></button>
-   <button data-combat="move" ${active&&able&&state.economy.movementRemaining?'':'disabled'}>${state.economy.movementRemaining} m <small>restants</small></button>
-   <button class="turn-concentration ${state.concentration?'is-channeling':''}" ${state.concentration?'data-rpg-economy-glow="concentration"':''} data-combat="${state.concentration?'concentration-end':'concentration'}">Concentration <small>${escapeHTML(state.concentration?.name??'aucune')}</small></button>
+   <button data-action="initiative" aria-label="Lancer l’initiative">${goldIcon('statistics/initiative')} Initiative +4</button>
+   <button type="button" class="turn-eco-state ${state.economy.actionAvailable?'':'is-used'}" data-action="toggle-action" ${state.economy.actionAvailable?'data-rpg-economy-glow="action"':''} ${state.economy.actionAvailable&&(!active||!able)?'disabled':''} aria-label="Action ${state.economy.actionAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">${sharedIcon('action.economy.main.png')} Action <small>${state.economy.actionAvailable?'Disponible':'Utilisée · ↻'}</small></button>
+   <button type="button" class="turn-eco-state ${state.economy.bonusAvailable?'':'is-used'}" data-action="toggle-bonus" ${state.economy.bonusAvailable?'data-rpg-economy-glow="bonus"':''} ${state.economy.bonusAvailable&&(!active||!able)?'disabled':''} aria-label="Action bonus ${state.economy.bonusAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">${sharedIcon('action.economy.bonus.png')} Bonus <small>${state.economy.bonusAvailable?'Disponible':'Utilisée · ↻'}</small></button>
+   <button class="turn-eco-state ${state.economy.reactionAvailable?'':'is-used'}" data-action="toggle-reaction" ${state.economy.reactionAvailable?'data-rpg-economy-glow="reaction"':''} ${state.economy.reactionAvailable&&!able?'disabled':''} aria-label="Réaction ${state.economy.reactionAvailable?'disponible, toucher pour consommer':'dépensée, toucher pour restaurer'}">${sharedIcon('action.economy.reaction.png')} Réaction <small>${state.economy.reactionAvailable?'Disponible':'Dépensée · ↻'}</small></button>
+   <button data-combat="move" ${active&&able&&state.economy.movementRemaining?'':'disabled'}>${goldIcon('statistics/speed')} ${state.economy.movementRemaining} m <small>restants</small></button>
+   <button class="turn-concentration ${state.concentration?'is-channeling':''}" ${state.concentration?'data-rpg-economy-glow="concentration"':''} data-combat="${state.concentration?'concentration-end':'concentration'}">${sharedIcon('action.concentration.png')} Concentration <small>${escapeHTML(state.concentration?.name??'aucune')}</small></button>
    <div class="turn-rests" aria-label="Repos">
-     <button type="button" class="restquick" data-combat="rest" data-rest-kind="short" aria-label="Repos court"><span aria-hidden="true">↻</span> Court</button>
-     <button type="button" class="restquick long" data-combat="rest" data-rest-kind="long" aria-label="Repos long"><span aria-hidden="true">☾</span> Long</button>
+     <button type="button" class="restquick" data-combat="rest" data-rest-kind="short" aria-label="Repos court">${goldIcon('actions/short-rest')} Court</button>
+     <button type="button" class="restquick long" data-combat="rest" data-rest-kind="long" aria-label="Repos long">${goldIcon('actions/long-rest')} Long</button>
    </div>
  </section>`;
 }
@@ -136,8 +146,8 @@ function render(){
    ${body()}
    <footer class="footer">Le Tambour Ardent · V2 Premium · Compagnie Créole</footer>
    <nav class="tabs turn-dock" aria-label="Sections principales">
-     ${nav.map(([id,title])=>`<button type="button" role="tab" class="tab ${!groupOpen&&state.preferences.tab===id?'active':''}" aria-selected="${!groupOpen&&state.preferences.tab===id}" data-tab="${id}">${title}</button>`).join('')}
-     <button type="button" role="tab" class="tab ${groupOpen?'active':''}" aria-selected="${groupOpen}" aria-label="Groupe" data-network-link>Groupe</button>
+     ${nav.map(([id,title])=>`<button type="button" role="tab" class="tab ${!groupOpen&&state.preferences.tab===id?'active':''}" aria-selected="${!groupOpen&&state.preferences.tab===id}" data-tab="${id}">${sharedIcon({combat:'nav.combat.png',spells:'nav.grimoire.webp',social:'nav.social.webp',journal:'nav.journal.webp'}[id])} ${title}</button>`).join('')}
+     <button type="button" role="tab" class="tab ${groupOpen?'active':''}" aria-selected="${groupOpen}" aria-label="Groupe" data-network-link>${sharedIcon('nav.group.webp')} Groupe</button>
      <button type="button" class="turn-rpg" data-action="rpg-connect" aria-label="RPG Connect" aria-controls="kobe-rpg-panel" aria-expanded="${document.getElementById('kobe-rpg-panel')?.hidden===false}"><span class="rpg-connect-dot" aria-hidden="true"></span> RPG<span class="turn-rpg-long"> Connect</span><small data-rpg-unread hidden></small></button>
      <button type="button" class="turn-finish"></button>
    </nav>
@@ -412,12 +422,14 @@ document.addEventListener('change', event => {
  }
 });
 document.addEventListener('click', event => {
- const control = event.target.closest('[data-concentration-jds]');
+ const control = event.target.closest('[data-concentration-jds],[data-ds-save]');
  const form = document.querySelector('[data-combat-save-form]');
  if (!control || !form) return;
  form.closest('details').open = true;
- form.elements.ability.value = 'Sauvegarde Constitution';
- form.dataset.concentrationDc = control.dataset.concentrationJds;
- form.querySelector('output').textContent = 'Concentration · DD ' + form.dataset.concentrationDc;
+ form.elements.ability.value = control.dataset.dsSave || 'Sauvegarde Constitution';
+ const dc = control.dataset.concentrationJds;
+ if (dc) form.dataset.concentrationDc = dc;
+ else delete form.dataset.concentrationDc;
+ form.querySelector('output').textContent = dc ? 'Concentration · DD ' + dc : '';
  form.elements.mode.focus();
 });

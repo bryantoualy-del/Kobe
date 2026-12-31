@@ -35,7 +35,7 @@ export function selectRollControl(target){
 }
 
 export async function roll(name,dispatch){
- physical=document.querySelector('#physical').checked;
+ physical=document.querySelector('#physical')?.checked ?? physical;
  const count=mode==='normal'?1:2;
  const raw=physical?await RPGDialogs.prompt(`Résultat de ${count} d20 (séparés par un espace)`):'';
  if(raw===null)return;
