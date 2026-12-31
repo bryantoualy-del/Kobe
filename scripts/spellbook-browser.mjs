@@ -52,7 +52,7 @@ try {
       const launch = mockery.locator('[data-cast]');
       const dock = await page.locator('.turn-dock').boundingBox();
       const position = await launch.boundingBox();
-      assert(position.y + position.height <= dock.y, 'Lancer stays above the fixed dock');
+      assert(position.y >= dock.y + dock.height && position.y + position.height <= 760, 'Lancer stays visible below navigation');
       assert.equal(await page.evaluate(() => window.scrollY), 0, 'selecting a spell does not scroll the page');
       await mockery.locator('[data-spell-detail]').click();
       await page.locator('.spell-rules-dialog[open] [data-cancel]').click();

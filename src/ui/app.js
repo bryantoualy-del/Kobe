@@ -136,6 +136,12 @@ function render(){
  const majesty=state.effects.some(effect=>effect.kind==='majesty'&&effect.concentrationId===state.concentration?.id);
  mount.innerHTML=`<main class="shell app" data-view="${state.preferences.tab}" data-secondary="${secondary}" data-majesty="${majesty}">
    ${header()}${turnbar()}
+   <nav class="tabs turn-dock" aria-label="Sections principales">
+     ${nav.map(([id,title])=>`<button type="button" role="tab" class="tab ${!groupOpen&&state.preferences.tab===id?'active':''}" aria-selected="${!groupOpen&&state.preferences.tab===id}" data-tab="${id}">${sharedIcon({combat:'nav.combat.png',spells:'nav.grimoire.webp',social:'nav.social.webp',journal:'nav.journal.webp'}[id])} ${title}</button>`).join('')}
+     <button type="button" role="tab" class="tab ${groupOpen?'active':''}" aria-selected="${groupOpen}" aria-label="Groupe" data-network-link>${sharedIcon('nav.group.webp')} Groupe</button>
+     <button type="button" class="turn-rpg" data-action="rpg-connect" aria-label="RPG Connect" aria-controls="kobe-rpg-panel" aria-expanded="${document.getElementById('kobe-rpg-panel')?.hidden===false}"><span class="rpg-connect-dot" aria-hidden="true"></span> RPG<span class="turn-rpg-long"> Connect</span><small data-rpg-unread hidden></small></button>
+     <button type="button" class="turn-finish"></button>
+   </nav>
    ${state.hp.current===0&&!state.combat.death.dead
      ? `<div class="turn-dying">${state.combat.death.stable?'':'<button type="button" data-combat="death-save">Jet de mort</button>'}<label><input id="critical" type="checkbox"> Dégâts critiques à 0 PV</label></div>` : ''}
    ${combatFollowups(state, 'pending')}
@@ -145,12 +151,6 @@ function render(){
    </div>
    ${body()}
    <footer class="footer">Le Tambour Ardent · V2 Premium · Compagnie Créole</footer>
-   <nav class="tabs turn-dock" aria-label="Sections principales">
-     ${nav.map(([id,title])=>`<button type="button" role="tab" class="tab ${!groupOpen&&state.preferences.tab===id?'active':''}" aria-selected="${!groupOpen&&state.preferences.tab===id}" data-tab="${id}">${sharedIcon({combat:'nav.combat.png',spells:'nav.grimoire.webp',social:'nav.social.webp',journal:'nav.journal.webp'}[id])} ${title}</button>`).join('')}
-     <button type="button" role="tab" class="tab ${groupOpen?'active':''}" aria-selected="${groupOpen}" aria-label="Groupe" data-network-link>${sharedIcon('nav.group.webp')} Groupe</button>
-     <button type="button" class="turn-rpg" data-action="rpg-connect" aria-label="RPG Connect" aria-controls="kobe-rpg-panel" aria-expanded="${document.getElementById('kobe-rpg-panel')?.hidden===false}"><span class="rpg-connect-dot" aria-hidden="true"></span> RPG<span class="turn-rpg-long"> Connect</span><small data-rpg-unread hidden></small></button>
-     <button type="button" class="turn-finish"></button>
-   </nav>
  </main>`;
  renderTableControls();
  filterSpells(state);

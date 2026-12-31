@@ -27,7 +27,8 @@ try{for(const engine of [chromium,webkit]){
   assert(next.x>=0&&next.x+next.width<=width&&next.y+next.height<844,'end turn in viewport');
   for(const selector of ['[data-action=heal]','[data-action=damage]','[data-cast=fireball]']){
     const box=await page.locator(selector).boundingBox();
-    assert(box.height>=44&&box.y+box.height<next.y,selector+' touch height and visibility');
+    const limit=width===1180?820:next.y;
+    assert(box.height>=44&&box.y>=0&&box.y+box.height<=limit,selector+' touch height and visibility');
   }
   for(const selector of ['.turn-header [data-action=conditions]','[data-action=initiative]','[data-rest-kind=short]','[data-rest-kind=long]']){
     const box=await page.locator(selector).boundingBox();
@@ -37,8 +38,8 @@ try{for(const engine of [chromium,webkit]){
     assert((await page.locator('.turn-identity img').boundingBox()).width>=64,'official emblem retained');
     const cockpit=await page.locator('.support-cockpit').boundingBox();
     const dock=await page.locator('.turn-dock').boundingBox();
-    const gap=dock.y-cockpit.y-cockpit.height;
-    assert(gap>=0&&gap<=58,'cockpit leaves a modest gap above the dock: '+gap);
+    const turnbar=await page.locator('#cc-turnbar-standard').boundingBox();
+    assert(turnbar.y+turnbar.height<=dock.y&&dock.y+dock.height<=cockpit.y,'navigation sits between the turn bar and combat');
     const header=await page.locator('.turn-header').boundingBox();
     assert(header.height<=175,'PV, healing and characteristics share the compact landscape header');
     const characteristicButtons=await page.locator('.rpg-ds-characteristic button').evaluateAll(buttons=>buttons.map(button=>{
@@ -54,7 +55,7 @@ try{for(const engine of [chromium,webkit]){
     await page.evaluate(()=>scrollTo(0,0));
     const shortCockpit=await page.locator('.support-cockpit').boundingBox();
     const shortDock=await page.locator('.turn-dock').boundingBox();
-    assert(shortCockpit.y+shortCockpit.height<=shortDock.y,'short landscape keeps the cockpit above the dock');
+    assert(shortDock.y+shortDock.height<=shortCockpit.y&&shortCockpit.y+shortCockpit.height<=661,'short landscape keeps navigation above a viewport-bound cockpit');
     await shot('combat-compact');
     await page.setViewportSize({width,height:820});
   }
