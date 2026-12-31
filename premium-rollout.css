@@ -26,3 +26,16 @@
 @media (max-width:999px), (orientation:portrait) {
  .app .turn-header .rpg-ds-characteristics { grid-column:1/-1; }
 }
+
+@media (min-width:1000px) and (orientation:landscape) {
+ .app .turn-header .turn-identity h1 { font-size:clamp(23px,2.2vw,31px); white-space:nowrap; }
+ .app .turn-header .turn-vitals { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .app .turn-header .turn-hp { grid-column:span 3; grid-template-columns:minmax(91px,1fr) minmax(0,1.3fr); }
+ .app .turn-header .turn-hp .hp-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; }
+ .app .turn-header .turn-hp .mini { min-width:0; padding-inline:2px; font-size:11px; }
+ .app .turn-header .tempstat { flex-wrap:wrap; gap:2px; font-size:11px; }
+ .app .turn-header .turn-value { font-size:12px; }
+ .app .turn-header .turn-metric { min-height:38px; padding-inline:1px; }
+ .app .turn-header .turn-metric b { font-size:16px; }
+ .app .turn-strip .turn-eco-state[data-action=toggle-reaction] { --rpg-economy-color:#e879f9; border-color:#e879f9; }
+}
