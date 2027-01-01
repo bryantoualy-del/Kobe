@@ -57,20 +57,18 @@ function activeBlessing(effects) {
 }
 export function updateSharedBlessing(view) {
  const blessing = view?.connected && !view.stale ? view.group?.find(actor=>actor.companionId==='kobe')?.blessing : null;
- if (blessing === sharedBlessing) return;
+ if (blessing === sharedBlessing) return false;
  sharedBlessing = blessing;
  const form = document.querySelector('[data-combat-save-form]');
- if (form) {
-  form.elements.bless.checked = activeBlessing(manualCombatEffects());
-  form.closest('details').querySelector('summary').textContent = combatSaveLabel();
- }
+ if(form)form.elements.bless.checked = activeBlessing(manualCombatEffects());
+ return true;
 }
 export function rollAttackBlessing() {
  return activeBlessing(manualCombatEffects()) ? 1+Math.floor(Math.random()*4) : 0;
 }
-function combatSaveLabel() {
+export function activeSaveModifiers() {
  const effects = manualCombatEffects();
- return ['Effets', activeBlessing(effects) && 'Bénédiction', effects.aura && 'Aura'].filter(Boolean).join(' · ');
+ return [activeBlessing(effects) && 'Bénédiction', effects.aura && 'Aura'].filter(Boolean);
 }
 export function setManualCombatEffect(field) {
  try {
@@ -81,23 +79,24 @@ export function setManualCombatEffect(field) {
   } else effects[field.name] = field.checked;
   localStorage.setItem(combatEffectsKey, JSON.stringify(effects));
  } catch {}
- field.closest('details').querySelector('summary').textContent = combatSaveLabel();
 }
 
-export function combatSavePanel() {
+export function combatSaveForm({save,dc}) {
  const effects = manualCombatEffects();
  const abilities = ['FOR','DEX','CON','INT','SAG','CHA'];
  const options = groups.Sauvegardes.map(([name,bonus], index) =>
-  `<option value="${name}">${abilities[index]} ${bonus >= 0 ? '+' : ''}${bonus}</option>`
+  `<option value="${name}" ${name===save?'selected':''}>${abilities[index]} ${bonus >= 0 ? '+' : ''}${bonus}</option>`
  ).join('');
- return `<details class="combat-save-menu"><summary>${combatSaveLabel()}</summary><form data-combat-save-form>
-  <label data-save-roll-control>Sauvegarde <select name="ability" data-combat-save-ability>${options}</select></label>
-  <label data-save-roll-control>Mode <select name="mode"><option value="normal">Normal</option><option value="adv">Avantage</option><option value="dis">Désavantage</option></select></label>
-  <label data-save-roll-control>Dé physique <input name="physical" placeholder="d20 ou deux d20 séparés par un espace"></label>
-  <label><input type="checkbox" name="aura" data-manual-effect ${effects.aura ? 'checked' : ''}> Aura de Zéphyr (+4 à 3 m)</label>
-  <label><input type="checkbox" name="bless" data-manual-effect ${activeBlessing(effects) ? 'checked' : ''}> Bénédiction (+1d4)</label>
-  <button data-save-roll-control type="submit">Lancer</button><output data-save-roll-control role="status"></output>
- </form></details>`;
+ return `<form data-combat-save-form ${dc?`data-concentration-dc="${Number(dc)}"`:''}>
+  ${save?`<label>Sauvegarde <select name="ability" data-combat-save-ability>${options}</select></label>
+  <label>Mode <select name="mode"><option value="normal">Normal</option><option value="adv">Avantage</option><option value="dis">Désavantage</option></select></label>
+  <label>Dé physique <input name="physical" placeholder="d20 ou deux d20 séparés par un espace"></label>`:''}
+  <fieldset class="turn-save-modifiers"><legend>Modificateurs</legend>
+   <label><input type="checkbox" name="aura" data-manual-effect ${effects.aura ? 'checked' : ''}> Aura de Zéphyr (+4 à 3 m)</label>
+   <label><input type="checkbox" name="bless" data-manual-effect ${activeBlessing(effects) ? 'checked' : ''}> Bénédiction (+1d4)</label>
+  </fieldset>
+  ${save?`<button type="submit" class="primary">Lancer le JDS</button><output role="status">${dc?'Concentration · DD '+Number(dc):''}</output>`:''}
+ </form>`;
 }
 
 export async function rollCombatSave(form) {
@@ -117,7 +116,7 @@ export async function rollCombatSave(form) {
   output.textContent = 'Total ' + result.total + (form.dataset.concentrationDc ? ' · DD ' + form.dataset.concentrationDc : '')
    + (bless ? ' · Bénédiction +' + bless : '')
    + (aura ? ' · Aura +4' : '');
-  await window.CompanionSocialDice.show(result);
+  window.CompanionSocialDice.show(result,{host:form.closest('dialog')});
  } catch (error) {
   output.textContent = error.message;
  }

@@ -31,10 +31,9 @@ export function quickActions(s,ids=null){
    return group.length?`<section class="quick-lane"><h3>${title}</h3><div class="quick-rows">${group.map(row).join('')}</div></section>`:'';
  }).join('')}</div>`;
 }
-export function combatFollowups(state, section){
- const targets=state.combat.targets;
- const targetName=id=>targets.find(target=>target.id===id)?.name??id;
- const effects=section==='effects'?state.effects.filter(effect=>effect.kind!=='condition').map(effect=>{
+export function combatEffectRows(state){
+ const targetName=id=>state.combat.targets.find(target=>target.id===id)?.name??id;
+ return state.effects.filter(effect=>effect.kind!=='condition').map(effect=>{
    const label=effect.name??names[effect.kind]??effect.kind;
    const interaction=effect.kind==='inspiration'
      ? btn('use:'+effect.id,'Utiliser le d10')
@@ -43,8 +42,11 @@ export function combatFollowups(state, section){
    return `<div class="turn-followup"><strong>${esc(label)}</strong>
      <small>${esc(effect.targetIds.map(targetName).join(', '))} · ${effect.expires-state.combat.elapsed} s</small>
      ${interaction}${btn('end:'+effect.id,'Terminer cet effet')}</div>`;
- }).join(''):'';
- const pending=section==='pending'?state.pendingResolutions.map(result=>{
+ }).join('');
+}
+export function combatFollowups(state){
+ const targetName=id=>state.combat.targets.find(target=>target.id===id)?.name??id;
+ const pending=state.pendingResolutions.map(result=>{
    const spell=result.kind==='spell';
    const label=spell ? (spellById(result.spellId)?.name??result.spellId)+' · '+targetName(result.targetIds[0])
      : names[result.kind]??result.kind;
@@ -54,9 +56,8 @@ export function combatFollowups(state, section){
      ? `<button type="button" data-spell-resolve="${esc(result.id)}">Saisir le résultat MJ</button>`
      : btn('resolve:'+result.id,'Saisir le résultat MJ');
    return `<div class="turn-followup"><strong>${esc(label)}</strong><small>${esc(roll)}</small>${result.kind==='concentration'&&state.preferences.tab==='combat'? `<button type="button" data-concentration-jds="${Number(result.dc)}">JDS CON</button>`:''}${resolve}</div>`;
- }).join(''):'';
- return (pending?`<details class="turn-effects turn-pending"><summary>Résolutions en attente · ${state.pendingResolutions.length}</summary>${pending}</details>`:'')+
-   (effects?`<details class="turn-effects"><summary>Effets actifs · ${state.effects.filter(effect=>effect.kind!=='condition').length}</summary>${effects}</details>`:'');
+ }).join('');
+ return pending?`<details class="turn-effects turn-pending"><summary>Résolutions en attente · ${state.pendingResolutions.length}</summary>${pending}</details>`:'';
 }
 export function socialPanel(s){return `<h3 class="power-heading">${powerGlyph('performance')}Représentation captivante</h3><p>1 minute vue et entendue · jusqu’à 5 humanoïdes à 18 m · SAG DD17 · charme 1 h. Fin si la cible est blessée, attaquée par Kobe ou voit Kobe attaquer/blesser un allié. Réussite discrète ; décisions au MJ.</p>${btn('performance','Représentation captivante · '+s.combat.performance+'/1')}`;}
 export function openCombatForm(action,s,dispatch,table){

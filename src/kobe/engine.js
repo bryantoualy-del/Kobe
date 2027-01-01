@@ -58,7 +58,10 @@ export function transition(state, command, context = {}) {
           if (s.resources[p.resource] < p.amount) fail('RESOURCE_EMPTY','Ressource insuffisante.');
           s.resources[p.resource] -= p.amount;
         }
-        s.economy[p.economy] = false; label = 'Dépense manuelle confirmée'; break;
+        s.economy[p.economy] = false;
+        label = p.economy==='reactionAvailable'&&p.opportunity===true
+          ? 'Attaque d’opportunité · réaction dépensée' : 'Dépense manuelle confirmée';
+        break;
       }
       case 'turn-next':
       case 'turn-start': {

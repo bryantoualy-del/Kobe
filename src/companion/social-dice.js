@@ -12,7 +12,7 @@ window.CompanionDiceTheme={"id":"kobe","primary":"#872F35","rim":"#E5B963","seco
   for(const [name,value] of Object.entries({primary:theme.primary,secondary:theme.secondary,aura:theme.aura,highlight:theme.rim,border:theme.border,panel:theme.panel,glow:theme.glow,text:theme.text}))root.style.setProperty('--cc-dice-'+name,value);
   function dispatch(opts){if(window.CompanionDiceEngine)window.CompanionDiceEngine.roll(opts);else pending.push(opts)}
   window.CompanionSocialDice={
-    show({label,dice,bonus,total,mode}){
+    show({label,dice,bonus,total,mode}, {host}={}){
       const rolls=(Array.isArray(dice)?dice:[dice]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=20).slice(0,2);
       if(!rolls.length)return;
       const m=mode==='advantage'?'adv':mode==='disadvantage'?'dis':mode||'normal';
@@ -20,7 +20,7 @@ window.CompanionDiceTheme={"id":"kobe","primary":"#872F35","rim":"#E5B963","seco
       const sign=bonus<0?'− ':'+ ';
       const detail='d20 '+rolls.join(' / ')+(rolls.length===2?' → '+chosen:'')+' '+sign+Math.abs(bonus)+' = '+total;
       last=label+' : '+detail;
-      dispatch({label,rolls,chosen,total,detail,mode:m,verdict:'Résultat du jet'});
+      dispatch({label,rolls,chosen,total,detail,mode:m,verdict:'Résultat du jet',host});
     },
     last:()=>last
   };

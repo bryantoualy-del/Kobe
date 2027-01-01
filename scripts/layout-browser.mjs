@@ -30,7 +30,7 @@ try{for(const engine of [chromium,webkit]){
     const limit=width===1180?820:next.y;
     assert(box.height>=44&&box.y>=0&&box.y+box.height<=limit,selector+' touch height and visibility');
   }
-  for(const selector of ['.turn-header [data-action=conditions]','[data-action=initiative]','[data-rest-kind=short]','[data-rest-kind=long]']){
+  for(const selector of ['.turn-header [data-action=conditions]','[data-action=initiative]','[data-action=rest-menu]']){
     const box=await page.locator(selector).boundingBox();
     assert(box.height>=44&&box.x>=0&&box.x+box.width<=width,selector+' visible touch target');
   }

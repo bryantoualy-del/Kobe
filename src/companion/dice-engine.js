@@ -5,7 +5,7 @@ const SETTINGS_KEY='ccDiceSettingsV1:'+theme.id;
 const defaults={speed:'cinematic',sound:true,haptics:true};
 let settings=loadSettings();
 let overlay=null,renderer=null,scene=null,camera=null,clockId=0,webglUnavailable=false,fallbackTicker=0;
-let queue=[],busy=false,currentResolve=null,currentDice=[];
+let queue=[],busy=false,currentResolve=null,currentDice=[],rollHost=null;
 
 function loadSettings(){
   try{return {...defaults,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}}catch(e){return {...defaults}}
@@ -24,7 +24,7 @@ function ensureOverlay(){
   overlay.innerHTML='<div class="cc-dice-scene" role="dialog" aria-modal="true" aria-label="Lancer de dé"><div class="cc-dice-title"></div><div class="cc-dice-status">Lancer du d20</div><canvas class="cc-dice-canvas"></canvas><div class="cc-dice-fallback" aria-hidden="true"><span>20</span></div><div class="cc-dice-vignette"></div><div class="cc-dice-queue"></div><div class="cc-dice-result"><div class="cc-dice-verdict"></div><div class="cc-dice-total"></div><div class="cc-dice-detail"></div><div class="cc-dice-hint">Touchez pour continuer</div></div></div>';
   document.body.appendChild(overlay);
   overlay.addEventListener('click',()=>{if(overlay.dataset.dismissable==='1') finishCurrent()});
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay?.dataset.dismissable==='1')finishCurrent()});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay?.dataset.dismissable==='1'){e.preventDefault();finishCurrent()}});
   window.addEventListener('resize',resizeRenderer,{passive:true});
   return overlay;
 }
@@ -270,12 +270,17 @@ function finishCurrent(){
   clearInterval(fallbackTicker);fallbackTicker=0;
   overlay.dataset.dismissable='0';overlay.classList.remove('open','nat20','nat1','reveal','impact','fallback');
   stopLoop();clearDice();
+  if(rollHost){
+    rollHost.removeEventListener('close',cancelHostedRoll);
+    document.body.append(overlay);
+    rollHost=null;
+  }
   const r=currentResolve;currentResolve=null;
   setTimeout(()=>{r?.();busy=false;pump()},120);
 }
 
 async function performFallback(opts){
-  const o=ensureOverlay(),mode=opts.mode||'normal';
+  const o=ensureOverlay(),mode=opts.mode||'normal',activeRoll=currentResolve;
   const rolls=Array.isArray(opts.rolls)&&opts.rolls.length?opts.rolls.slice(0,2):[opts.chosen||1];
   const chosen=opts.chosen??rolls[0];
   o.className='open fallback';o.dataset.dismissable='0';
@@ -289,12 +294,12 @@ async function performFallback(opts){
   vibrate(14);tone('start');
   fallbackTicker=setInterval(()=>{face.textContent=String(1+Math.floor(Math.random()*20))},70);
   await sleep(settings.speed==='fast'?680:1620);
-  if(currentResolve===null)return;
+  if(currentResolve!==activeRoll)return;
   clearInterval(fallbackTicker);fallbackTicker=0;face.textContent=String(chosen);
   tone('impact');vibrate(20);
   o.querySelector('.cc-dice-status').textContent=rolls.length===2?'Dé retenu : '+chosen:'Face obtenue : '+chosen;
   await sleep(settings.speed==='fast'?210:470);
-  if(currentResolve===null)return;
+  if(currentResolve!==activeRoll)return;
   if(chosen===20)o.classList.add('nat20');if(chosen===1)o.classList.add('nat1');
   o.querySelector('.cc-dice-verdict').textContent=opts.verdict||(chosen===20?'20 naturel · critique':chosen===1?'1 naturel · échec critique':'Résultat du jet');
   o.querySelector('.cc-dice-total').textContent=opts.total!=null?String(opts.total):String(chosen);
@@ -305,11 +310,18 @@ async function performFallback(opts){
   if(queue.length){await sleep(settings.speed==='fast'?520:980);if(o.dataset.dismissable==='1')finishCurrent()}
 }
 
+function cancelHostedRoll(){if(currentResolve)finishCurrent();}
+
 async function perform(opts,resolve){
   settings=loadSettings();
-  if(settings.speed==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches){resolve();busy=false;pump();return}
+  if((opts.host&&!opts.host.open)||settings.speed==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches){resolve();busy=false;pump();return}
   currentResolve=resolve;
   const o=ensureOverlay();
+  if(opts.host){
+    rollHost=opts.host;
+    rollHost.append(o);
+    rollHost.addEventListener('close',cancelHostedRoll,{once:true});
+  }
   const ok=ensureThree();
   if(!ok){await performFallback(opts);return}
   clearDice();
@@ -328,12 +340,17 @@ async function perform(opts,resolve){
   o.classList.add('open');resizeRenderer();startLoop();vibrate(14);tone('start');
   currentDice=rolls.map((v,i)=>createD20(v,i,rolls.length));
   const duration=settings.speed==='fast'?680:1620;
+  const activeRoll=currentResolve;
   await animateRoll(currentDice,duration);
+  if(currentResolve!==activeRoll)return;
   o.querySelector('.cc-dice-status').textContent='Le dé se stabilise…';
   await sleep(settings.speed==='fast'?120:280);
+  if(currentResolve!==activeRoll)return;
   await emphasize(currentDice,chosen);
+  if(currentResolve!==activeRoll)return;
   o.querySelector('.cc-dice-status').textContent=rolls.length===2?'Dé retenu : '+chosen:'Face obtenue : '+chosen;
   await sleep(settings.speed==='fast'?90:190);
+  if(currentResolve!==activeRoll)return;
   o.querySelector('.cc-dice-verdict').textContent=opts.verdict||(chosen===20?'20 naturel · critique':chosen===1?'1 naturel · échec critique':'Résultat du jet');
   o.querySelector('.cc-dice-total').textContent=opts.total!=null?String(opts.total):String(chosen);
   o.querySelector('.cc-dice-detail').textContent=opts.detail||('d20 '+chosen);

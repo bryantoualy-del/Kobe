@@ -144,12 +144,53 @@
 
 }
 
-.combat-save-menu:not([data-save-request]) [data-save-roll-control]{display:none!important}
-@media(min-width:960px) and (orientation:landscape){
- .app nav.turn-dock.rpg-ds-nav{padding:2px 0!important;gap:7px!important}
- .app nav.turn-dock .turn-rpg .rpg-connect-dot{order:2}
-}
 
-.app .combat-save-menu.ds-save-fallback {position:fixed!important;z-index:2000!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(360px,92vw);max-height:90dvh;overflow:auto;background:#211e23;border:1px solid var(--kobe-edge);border-radius:8px;padding:8px}
-.app .combat-save-menu.ds-save-fallback:not([open]){display:none!important}
-.app .combat-save-menu.ds-save-fallback[open] form{position:static!important;width:100%!important;max-width:none!important;box-sizing:border-box}
+.turn-command-dialog > [data-choice] {
+ display:grid;gap:3px;width:100%;margin-top:8px;padding:8px 12px;text-align:left;
+ border:1px solid #735033;border-radius:8px;background:#282021;color:#f4e3cd;
+}
+.turn-command-dialog > [data-choice] small {color:#e0cbbb}
+.condition-dialog .turn-save-modifiers {margin:0;padding:8px 10px;border:1px solid #735033;border-radius:8px}
+.condition-dialog .turn-save-modifiers label {display:flex;align-items:center;min-height:44px;gap:8px}
+.condition-dialog .turn-save-modifiers input {min-height:0}
+.condition-dialog [data-active-effects]:empty {display:none}
+.condition-dialog [data-active-effects] .turn-followup {margin-top:8px;padding:8px;border:1px solid #735033;border-radius:8px}
+.kobe-visual-settings {margin:10px 0;border-top:1px solid #735033}
+.kobe-visual-settings summary {display:flex;align-items:center;min-height:44px;cursor:pointer;color:#ecd1a0}
+.kobe-visual-settings summary::after {content:'+';margin-left:auto}
+.kobe-visual-settings[open] summary::after {content:'−'}
+.kobe-visual-settings select {display:block;width:100%;min-height:44px;margin-top:5px}
+.kobe-connect .rpg-offline-status {display:block;margin-bottom:8px}
+
+@media (min-width:960px) and (orientation:landscape) {
+ .app #cc-turnbar-standard.turn-strip {
+  grid-template-columns:minmax(65px,.65fr) minmax(88px,.9fr) repeat(3,minmax(78px,.86fr))
+   minmax(75px,.72fr) minmax(130px,1.35fr) minmax(74px,.68fr) minmax(108px,1.1fr)!important;
+  gap:4px;margin:3px 0;padding:3px;
+ }
+ .app #cc-turnbar-standard.turn-strip > * {
+  box-sizing:border-box;height:44px;min-height:44px;padding:3px 5px;
+  font-size:12px;line-height:1.15;
+ }
+ .app #cc-turnbar-standard .turn-eco-state small,
+ .app #cc-turnbar-standard .turn-concentration small {
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;
+ }
+ .app #cc-turnbar-standard .ds-icon {width:15px;height:15px}
+ .app #cc-turnbar-standard .turn-finish {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .app #cc-turnbar-standard .turn-rest {white-space:nowrap}
+ .app nav.turn-dock.rpg-ds-nav {padding:0!important;margin:0 0 2px!important;gap:5px!important}
+ .app nav.turn-dock .turn-rpg .rpg-connect-dot {order:2}
+ .app .turn-cache-status {
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+ }
+ .app > .support-cockpit {margin-block:3px 4px;gap:10px}
+ .app .turn-board {padding:8px}
+ .app .turn-lanes {gap:8px}
+ .app .turn-lane {padding:7px}
+ .app .turn-lane header {margin-bottom:6px}
+ .app .turn-commands {gap:6px}
+ .app .turn-shortcuts {margin-top:6px}
+ .app .turn-sidebar {gap:7px}
+ .app .combat-subtabs {margin-block:2px;gap:4px}
+}
