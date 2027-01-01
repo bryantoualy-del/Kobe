@@ -75,7 +75,7 @@ try{for(const engine of [chromium,webkit]){const browser=await engine.launch();t
  assert.equal(await page.locator('[data-combo]').count(),0);
  await page.locator('#companion-result-focus:not([hidden])').getByRole('button',{name:'Annuler la dernière action'}).click();await wait(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.slots[4]===3);assert.equal((await state()).resources.inspiration,3);await page.locator('[data-combo=fireball]').waitFor();
  await tab('Combat');await next();assert.equal(await page.locator('.combo-steps [data-done=true]').count(),0);await page.locator('.turn-commands [data-combat=mantle]').click();await wait(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.resources.inspiration===2);
- await page.getByText('Prêt hors ligne',{exact:true}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('#app [data-cache-status]')?.textContent==='Prêt hors ligne'&&!!navigator.serviceWorker.controller);
  if(engine.name()==='chromium'){await context.setOffline(true);await page.reload();await page.locator('.support-cockpit').waitFor();await page.locator('[data-intent=Soins]').click();await page.locator('.catalog-kharvek:not([hidden])').waitFor();assert.equal((await state()).resources.charges,4);}
  assert.deepEqual(errors,[]);await context.close();console.log(engine.name()+' support '+width+' PASS');
 }}finally{await browser.close();}}}finally{server.close();}
