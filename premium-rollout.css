@@ -74,3 +74,82 @@
   overscroll-behavior:contain;
  }
 }
+
+/* RPG Connect DS-NAV v1.0 — geometry shared; native theme supplies ink and surface. */
+@media (min-width: 960px) and (orientation: landscape) {
+  body nav.rpg-ds-nav {
+    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr)) 73px!important;
+    gap:7px!important;align-items:stretch!important;box-sizing:border-box!important;
+    position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;
+    padding:2px 0!important;margin:0 0 5px!important;border:0!important;
+    background:none!important;box-shadow:none!important;flex:0 0 auto!important;
+  }
+  body nav.rpg-ds-nav > button[data-ds-section],
+  body nav.rpg-ds-nav > .tab[data-network-link],
+  body nav.rpg-ds-nav > .rpg-connect > .rpg-connect-launch,
+  body nav.rpg-ds-nav > .turn-rpg {
+    display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+    width:100%!important;min-width:0!important;min-height:44px!important;height:44px!important;
+    padding:4px 6px!important;margin:0!important;border-radius:6px!important;
+    font:600 14px/1.15 system-ui,sans-serif!important;white-space:nowrap!important;
+    box-sizing:border-box!important;grid-area:auto!important;flex:auto!important;
+  }
+  body nav.rpg-ds-nav > [data-ds-section]::before {content:none!important;display:none!important}
+  body nav.rpg-ds-nav .ds-nav-icon {display:block!important;width:20px!important;height:20px!important;object-fit:contain;flex:0 0 20px; margin:0!important;}
+  body nav.rpg-ds-nav > [data-ds-secondary] {display:none!important}
+  body nav.rpg-ds-nav > .rpg-connect {
+    position:relative!important;inset:auto!important;width:100%!important;min-width:0!important;
+    align-self:stretch!important;z-index:110!important;margin:0!important;
+  }
+  body nav.rpg-ds-nav > .rpg-connect .rpg-connect-launch {white-space:nowrap!important}
+  body nav.rpg-ds-nav .turn-rpg-long,body nav.rpg-ds-nav > .turn-rpg > small[hidden] {display:none!important}
+  body nav.rpg-ds-nav > [data-ds-section][aria-current=page] {
+    border-color:var(--ds-nav-accent,#ba9667)!important;
+    background:linear-gradient(180deg,var(--ds-nav-selected,#543927),var(--ds-nav-surface,#252023))!important;
+    color:var(--ds-nav-ink,#fff2de)!important;box-shadow:inset 0 1px #ffffff18!important;
+  }
+  body nav.rpg-ds-nav > [data-ds-section]:not([aria-current=page]) {
+    background:var(--ds-nav-surface,#232126)!important;border-color:var(--ds-nav-edge,#6b5843)!important;
+    color:var(--ds-nav-ink,#f3e7d2)!important;box-shadow:none!important;
+  }
+  .rpg-ds-secondary[hidden],.rpg-ds-context[hidden],.rpg-group-visible .rpg-ds-context {display:none!important}
+  .rpg-ds-context {
+    display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 5px;min-width:0;position:relative;
+  }
+  .rpg-ds-secondary {display:flex;flex:1;gap:6px;min-width:0}
+  .rpg-ds-secondary button,.rpg-ds-context [data-combat-saves]>summary,
+  .rpg-ds-context [data-opportunity] {min-height:40px;padding:5px 12px;border:1px solid var(--ds-nav-edge,#6b5843);border-radius:6px;background:var(--ds-nav-surface,#232126);color:var(--ds-nav-ink,#f3e7d2);font:600 13px/1.2 system-ui,sans-serif;cursor:pointer}
+  .rpg-ds-secondary button.active {border-color:var(--ds-nav-accent,#ba9667);background:var(--ds-nav-selected,#543927)}
+  .rpg-ds-context [data-combat-saves] {position:relative;flex:0 0 auto;margin:0!important;padding:0!important;z-index:25!important}
+  .rpg-ds-context [data-combat-saves]>summary {display:flex;align-items:center;list-style:none;white-space:nowrap;}
+  .rpg-ds-context [data-combat-saves]>div {position:absolute;right:0;top:calc(100% + 4px);min-width:240px;padding:10px;border:1px solid var(--ds-nav-edge,#6b5843);border-radius:6px;background:var(--ds-nav-surface,#232126);z-index:30}
+  .rpg-ds-context [data-combat-saves]>div label {display:block;padding:5px 0}
+  .rpg-ds-context .rpg-combat-tools {display:flex;flex:0 0 auto;gap:6px;margin:0!important;padding:0!important;width:auto!important}
+  [data-ds-pane-hidden] {display:none!important}
+}
+@media not all and (min-width:960px) and (orientation:landscape) {
+  .rpg-ds-context {display:none}
+  .rpg-ds-nav > [data-ds-adapter-only] {display:none!important}
+}
+
+:root{--ds-nav-surface:#211c20;--ds-nav-edge:#705544;--ds-nav-selected:#64412d;--ds-nav-accent:#d0a063;--ds-nav-ink:#f4e3cd}
+@media(min-width:960px) and (orientation:landscape){
+ .app #cc-turnbar-standard.turn-strip{grid-template-columns:auto minmax(0,.8fr) repeat(3,minmax(0,.8fr)) minmax(0,.75fr) minmax(0,1.1fr) auto minmax(105px,1fr)!important}
+ .app #cc-turnbar-standard .turn-finish{background:linear-gradient(135deg,#e5b963,#c68c44);color:#17110d;border-radius:6px;font-weight:800;min-width:0}
+ .app #cc-turnbar-standard .turn-finish:disabled{background:#211d23;color:var(--muted);border:1px solid #49434c}
+ .app nav.rpg-ds-nav .ds-icon{width:20px;height:20px}
+}
+@media(max-width:959px){
+ .app #cc-turnbar-standard .turn-finish{min-width:0;color:var(--gold);border:1px solid var(--kobe-edge);border-radius:6px}
+
+}
+
+.combat-save-menu:not([data-save-request]) [data-save-roll-control]{display:none!important}
+@media(min-width:960px) and (orientation:landscape){
+ .app nav.turn-dock.rpg-ds-nav{padding:2px 0!important;gap:7px!important}
+ .app nav.turn-dock .turn-rpg .rpg-connect-dot{order:2}
+}
+
+.app .combat-save-menu.ds-save-fallback {position:fixed!important;z-index:2000!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(360px,92vw);max-height:90dvh;overflow:auto;background:#211e23;border:1px solid var(--kobe-edge);border-radius:8px;padding:8px}
+.app .combat-save-menu.ds-save-fallback:not([open]){display:none!important}
+.app .combat-save-menu.ds-save-fallback[open] form{position:static!important;width:100%!important;max-width:none!important;box-sizing:border-box}

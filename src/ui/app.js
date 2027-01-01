@@ -126,6 +126,13 @@ function turnbar(){
  </section>`;
 }
 
+const tabletNav=matchMedia('(min-width:960px) and (orientation:landscape)');
+function placeTurnFinish(){
+ const b=mount.querySelector('.turn-finish');
+ const host=mount.querySelector(tabletNav.matches?'#cc-turnbar-standard':'.turn-dock');
+ if(b&&host&&b.parentElement!==host)host.append(b);
+}
+tabletNav.addEventListener('change',placeTurnFinish);
 function render(){
  const bookScroll=mount.querySelector('.grimoire-list')?.scrollTop??0;
  const socialScroll=mount.querySelector('.social-content')?.scrollTop??0;
@@ -136,9 +143,9 @@ function render(){
  const majesty=state.effects.some(effect=>effect.kind==='majesty'&&effect.concentrationId===state.concentration?.id);
  mount.innerHTML=`<main class="shell app" data-view="${state.preferences.tab}" data-secondary="${secondary}" data-majesty="${majesty}">
    ${header()}${turnbar()}
-   <nav class="tabs turn-dock" aria-label="Sections principales">
-     ${nav.map(([id,title])=>`<button type="button" role="tab" class="tab ${!groupOpen&&state.preferences.tab===id?'active':''}" aria-selected="${!groupOpen&&state.preferences.tab===id}" data-tab="${id}">${sharedIcon({combat:'nav.combat.png',spells:'nav.grimoire.webp',social:'nav.social.webp',journal:'nav.journal.webp'}[id])} ${title}</button>`).join('')}
-     <button type="button" role="tab" class="tab ${groupOpen?'active':''}" aria-selected="${groupOpen}" aria-label="Groupe" data-network-link>${sharedIcon('nav.group.webp')} Groupe</button>
+   <nav class="tabs turn-dock rpg-ds-nav" aria-label="Sections principales">
+     ${nav.map(([id,title])=>`<button type="button" role="tab" class="tab ${!groupOpen&&state.preferences.tab===id?'active':''}" aria-selected="${!groupOpen&&state.preferences.tab===id}" data-ds-section="${id==='spells'?'powers':id}" data-tab="${id}" ${!groupOpen&&state.preferences.tab===id?'aria-current="page"':''}>${sharedIcon({combat:'nav.combat.png',spells:'nav.grimoire.webp',social:'nav.social.webp',journal:'nav.journal.webp'}[id])} ${title}</button>`).join('')}
+     <button type="button" role="tab" class="tab ${groupOpen?'active':''}" aria-selected="${groupOpen}" aria-label="Groupe" data-ds-section="group" ${groupOpen?'aria-current="page"':''} data-network-link>${sharedIcon('nav.group.webp')} Groupe</button>
      <button type="button" class="turn-rpg" data-action="rpg-connect" aria-label="RPG Connect" aria-controls="kobe-rpg-panel" aria-expanded="${document.getElementById('kobe-rpg-panel')?.hidden===false}"><span class="rpg-connect-dot" aria-hidden="true"></span> RPG<span class="turn-rpg-long"> Connect</span><small data-rpg-unread hidden></small></button>
      <button type="button" class="turn-finish"></button>
    </nav>
@@ -152,6 +159,7 @@ function render(){
    ${body()}
    <footer class="footer">Le Tambour Ardent · V2 Premium · Compagnie Créole</footer>
  </main>`;
+ placeTurnFinish();
  renderTableControls();
  filterSpells(state);
  const bookList=mount.querySelector('.grimoire-list');
@@ -423,9 +431,15 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('click', event => {
  const control = event.target.closest('[data-concentration-jds],[data-ds-save]');
- const form = document.querySelector('[data-combat-save-form]');
- if (!control || !form) return;
- form.closest('details').open = true;
+ if(!control)return;
+ let form = document.querySelector('[data-combat-save-form]');
+ if(!form){
+  mount.querySelector('.turn-dock')?.insertAdjacentHTML('afterend',combatSavePanel());
+  form=mount.querySelector('[data-combat-save-form]');
+  form?.closest('details').classList.add('ds-save-fallback');
+ }
+ if(!form)return;
+ const details=form.closest('details');details.dataset.saveRequest='';details.open=true;
  form.elements.ability.value = control.dataset.dsSave || 'Sauvegarde Constitution';
  const dc = control.dataset.concentrationJds;
  if (dc) form.dataset.concentrationDc = dc;
@@ -433,3 +447,5 @@ document.addEventListener('click', event => {
  form.querySelector('output').textContent = dc ? 'Concentration · DD ' + dc : '';
  form.elements.mode.focus();
 });
+
+document.addEventListener("toggle",event=>{const el=event.target;if(el.matches?.(".combat-save-menu")&&!el.open)delete el.dataset.saveRequest;},true);

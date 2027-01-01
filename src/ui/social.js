@@ -70,7 +70,7 @@ export function rollAttackBlessing() {
 }
 function combatSaveLabel() {
  const effects = manualCombatEffects();
- return ['JDS', activeBlessing(effects) && 'Bénédiction', effects.aura && 'Aura'].filter(Boolean).join(' · ');
+ return ['Effets', activeBlessing(effects) && 'Bénédiction', effects.aura && 'Aura'].filter(Boolean).join(' · ');
 }
 export function setManualCombatEffect(field) {
  try {
@@ -91,12 +91,12 @@ export function combatSavePanel() {
   `<option value="${name}">${abilities[index]} ${bonus >= 0 ? '+' : ''}${bonus}</option>`
  ).join('');
  return `<details class="combat-save-menu"><summary>${combatSaveLabel()}</summary><form data-combat-save-form>
-  <label>Sauvegarde <select name="ability" data-combat-save-ability>${options}</select></label>
-  <label>Mode <select name="mode"><option value="normal">Normal</option><option value="adv">Avantage</option><option value="dis">Désavantage</option></select></label>
-  <label>Dé physique <input name="physical" placeholder="d20 ou deux d20 séparés par un espace"></label>
+  <label data-save-roll-control>Sauvegarde <select name="ability" data-combat-save-ability>${options}</select></label>
+  <label data-save-roll-control>Mode <select name="mode"><option value="normal">Normal</option><option value="adv">Avantage</option><option value="dis">Désavantage</option></select></label>
+  <label data-save-roll-control>Dé physique <input name="physical" placeholder="d20 ou deux d20 séparés par un espace"></label>
   <label><input type="checkbox" name="aura" data-manual-effect ${effects.aura ? 'checked' : ''}> Aura de Zéphyr (+4 à 3 m)</label>
   <label><input type="checkbox" name="bless" data-manual-effect ${activeBlessing(effects) ? 'checked' : ''}> Bénédiction (+1d4)</label>
-  <button type="submit">Lancer</button><output role="status"></output>
+  <button data-save-roll-control type="submit">Lancer</button><output data-save-roll-control role="status"></output>
  </form></details>`;
 }
 
