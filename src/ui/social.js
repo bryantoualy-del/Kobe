@@ -34,23 +34,18 @@ export function selectRollControl(target){
  return true;
 }
 
-export async function roll(name,dispatch){
+export async function roll(name,dispatch,state){
  physical=document.querySelector('#physical')?.checked ?? physical;
+ if(groups.Sauvegardes.some(([label])=>label===name)){
+   await quickSave(name,mode,state,0,physical,dispatch);return;
+ }
  const count=mode==='normal'?1:2;
  const raw=physical?await RPGDialogs.prompt(`Résultat de ${count} d20 (séparés par un espace)`):'';
  if(raw===null)return;
  const dice=physical?raw.trim().split(/\s+/).map(Number):Array.from({length:count},()=>1+Math.floor(Math.random()*20));
  try{
-  const save=groups.Sauvegardes.some(([label])=>label===name);
-  const effects=manualCombatEffects();
-  const payload={name,mode,dice,aura:save&&effects.aura===true};
-  let result=resolveRoll(payload);
-  if(save&&activeBlessing(effects)){
-   const rawBless=await RPGDialogs.prompt(`Total provisoire ${result.total}. Lancez un d4 de Bénédiction et saisissez le résultat (1 à 4).`);
-   if(rawBless===null)return;
-   payload.blessDie=readBlessDie(rawBless);
-   result=resolveRoll(payload);
-  }
+  const payload={name,mode,dice};
+  const result=resolveRoll(payload);
   if((await dispatch('private-roll',payload))?.ok)window.CompanionSocialDice.show(result);
  }catch(error){await RPGDialogs.alert(error.message)}
 }
@@ -71,7 +66,6 @@ export function updateSharedBlessing(view) {
  const form = document.querySelector('[data-combat-save-form]');
  if(form){
   const checked=activeBlessing(manualCombatEffects());
-  if(form.elements.bless.checked!==checked)resetSaveCompletion(form);
   form.elements.bless.checked=checked;
  }
  return true;
@@ -94,73 +88,41 @@ export function setManualCombatEffect(field) {
  } catch {}
 }
 
-const pendingSave=new WeakMap();
-
-function readBlessDie(raw){
- const value=Number(raw);
- if(!Number.isInteger(value)||value<1||value>4)throw Error('Saisissez le résultat du d4, de 1 à 4.');
- return value;
+let quickSaveBusy=false;
+export async function quickSave(name,mode='normal',state,dc=0,physical=false,dispatch=null){
+ if(quickSaveBusy)return;
+ const row=groups.Sauvegardes.find(([label])=>label===name);
+ if(!row)return;
+ const conditions=state?.combat?.conditions||[];
+ const dex=name==='Sauvegarde Dextérité';
+ if((dex||name==='Sauvegarde Force')&&['stunned','paralyzed','unconscious','petrified'].some(c=>conditions.includes(c))){
+  quickSaveBusy=true;try{await RPGDialogs.alert(name+' · Échec automatique (état actif).');}finally{quickSaveBusy=false;}return;
+ }
+ if(dex&&conditions.includes('restrained'))mode=mode==='adv'?'normal':'dis';
+ const effects=manualCombatEffects(),aura=effects.aura===true,bless=activeBlessing(effects);
+ quickSaveBusy=true;
+ try{
+  const count=mode==='normal'?1:2;
+  const raw=physical?await RPGDialogs.prompt(`Résultat de ${count} d20 (séparés par un espace)`):'';
+  if(raw===null)return;
+  const dice=physical?raw.trim().split(/\s+/).map(Number):Array.from({length:count},()=>1+Math.floor(Math.random()*20));
+  const payload={name,mode,dice,aura};
+  const result=resolveRoll(payload);
+  const chosen=mode==='adv'?Math.max(...dice):Math.min(...dice);
+  // A provisional total is never recorded as a completed private roll.
+  if(dispatch&&!bless&&!(await dispatch('private-roll',payload))?.ok)return;
+  await window.CompanionSaveUI.show({label:name+(dc?' · Concentration':''),mode,rolls:dice,chosen,total:result.total,
+   verdict:bless?'Total provisoire':'Jet de sauvegarde',
+   saveBreakdown:{base:row[1],aura:aura?4:0,bless,dc:Number(dc)||0}});
+ }catch(error){await RPGDialogs.alert(error.message);}finally{quickSaveBusy=false;}
 }
 
-export function resetSaveCompletion(form){
- if(!pendingSave.delete(form))return;
- form.querySelector('[data-bless-completion]').hidden=true;
- form.elements.blessDie.value='';
- form.querySelector('output').textContent='';
-}
-
-export function combatSaveForm({save,dc}) {
- const effects = manualCombatEffects();
- const abilities = ['FOR','DEX','CON','INT','SAG','CHA'];
- const options = groups.Sauvegardes.map(([name,bonus], index) =>
-  `<option value="${name}" ${name===save?'selected':''}>${abilities[index]} ${bonus >= 0 ? '+' : ''}${bonus}</option>`
- ).join('');
- return `<form data-combat-save-form ${dc?`data-concentration-dc="${Number(dc)}"`:''}>
-  ${save?`<label>Sauvegarde <select name="ability" data-combat-save-ability>${options}</select></label>
-  <label>Mode <select name="mode"><option value="normal">Normal</option><option value="adv">Avantage</option><option value="dis">Désavantage</option></select></label>
-  <label>Dé physique <input name="physical" placeholder="d20 ou deux d20 séparés par un espace"></label>`:''}
+export function combatSaveForm() {
+ const effects=manualCombatEffects();
+ return `<form data-combat-save-form>
   <fieldset class="turn-save-modifiers"><legend>Modificateurs</legend>
    <label><input type="checkbox" name="aura" data-manual-effect ${effects.aura ? 'checked' : ''}> Aura de Zéphyr (+4 à 3 m)</label>
    <label><input type="checkbox" name="bless" data-manual-effect ${activeBlessing(effects) ? 'checked' : ''}> Bénédiction (+1d4)</label>
   </fieldset>
-  ${save?`<button type="submit" class="primary">Lancer le JDS</button>
-   <output role="status">${dc?'Concentration · DD '+Number(dc):''}</output>
-   <div data-bless-completion hidden>
-    <label>Résultat du d4<input name="blessDie" type="number" min="1" max="4" inputmode="numeric"></label>
-    <button type="submit" name="completeBless">Ajouter le d4</button>
-   </div>`:''}
  </form>`;
-}
-
-export function rollCombatSave(form,completeBless=false) {
- const output=form.querySelector('output');
- const dc=form.dataset.concentrationDc?' · DD '+form.dataset.concentrationDc:'';
- try{
-  let payload=pendingSave.get(form);
-  if(completeBless){
-   if(!payload)return;
-   payload={...payload,blessDie:readBlessDie(form.elements.blessDie.value)};
-   resetSaveCompletion(form);
-  }else{
-   resetSaveCompletion(form);
-   const fields=new FormData(form);
-   const mode=fields.get('mode');
-   const physical=fields.get('physical').trim();
-   const dice=physical?physical.split(/\s+/).map(Number):
-     Array.from({length:mode==='normal'?1:2},()=>1+Math.floor(Math.random()*20));
-   payload={name:fields.get('ability'),mode,dice,aura:fields.has('aura')};
-   if(fields.has('bless')){
-    const provisional=resolveRoll(payload);
-    pendingSave.set(form,payload);
-    output.textContent=`Total provisoire ${provisional.total}${dc}${payload.aura?' · Aura +4':''}. Lancez un d4 de Bénédiction pour compléter le JDS.`;
-    form.querySelector('[data-bless-completion]').hidden=false;
-    form.elements.blessDie.focus();
-    return;
-   }
-  }
-  const result=resolveRoll(payload);
-  output.textContent='Total '+result.total+dc+(payload.aura?' · Aura +4':'')
-   +(payload.blessDie?' · Bénédiction +'+payload.blessDie:'');
-  window.CompanionSocialDice.show(result,{host:form.closest('dialog')});
- }catch(error){output.textContent=error.message;}
 }

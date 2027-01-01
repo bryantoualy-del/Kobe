@@ -14,7 +14,7 @@ export function characteristics() {
     return `<article class="rpg-ds-characteristic" data-proficient="${Boolean(mastery)}">
       <strong><img class="rpg-ds-characteristic-icon" src="./assets/icons/gold/v1.0.1/webp/characteristics/${icon}.webp" width="27" height="27" alt=""><span>${abbr}</span><b>${score}</b></strong>
       <button type="button" data-roll="${checkName}" aria-label="Test de ${name} · ${signed(modifier)}"><span>Test</span><b>${signed(modifier)}</b></button>
-      <button type="button" data-ds-save="${saveName}" aria-label="Jet de sauvegarde de ${name}${mastery ? ' · maîtrisé' : ''} · ${signed(saveModifier)}"><span>JDS</span><b>${signed(saveModifier)}</b></button>
+      <button type="button" data-ds-save="${saveName}" aria-description="Appui long : choisir le mode du jet" aria-label="Jet de sauvegarde de ${name}${mastery ? ' · maîtrisé' : ''} · ${signed(saveModifier)}"><span>JDS</span><b>${signed(saveModifier)}</b></button>
     </article>`;
   });
   return `<section class="rpg-ds-characteristics" aria-label="Caractéristiques et jets de sauvegarde">

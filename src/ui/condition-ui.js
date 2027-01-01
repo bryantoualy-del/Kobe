@@ -26,13 +26,13 @@ function durationLabel(state,id){
   return effect.untilTurn==null?`Durée héritée · ≈ ${label}`:label;
 }
 
-export function openConditions(getState,dispatch,{save,dc}={}){
+export function openConditions(getState,dispatch){
   const dialog=document.createElement('dialog');
   dialog.className='combat-dialog condition-dialog';
   dialog.setAttribute('aria-labelledby','condition-title');
   dialog.innerHTML=`
-    <header><h2 id="condition-title">${save?'Jet de sauvegarde':'États et effets'}</h2><button type="button" data-close aria-label="Fermer">×</button></header>
-    ${save?'':`<section aria-label="États actifs" data-active-conditions></section>
+    <header><h2 id="condition-title">États et effets</h2><button type="button" data-close aria-label="Fermer">×</button></header>
+    <section aria-label="États actifs" data-active-conditions></section>
     <section aria-label="Effets actifs" data-active-effects></section>
     <form data-condition-form>
       <label>Ajouter un état<select name="name" required><option value="">Choisir un état</option>
@@ -41,8 +41,8 @@ export function openConditions(getState,dispatch,{save,dc}={}){
       <label data-turn-count hidden>Nombre de tours<input name="turns" type="number" min="1" max="999" value="1" required disabled></label>
       <p data-condition-error role="alert" hidden></p>
       <button type="submit" class="primary">Ajouter</button>
-    </form>`}
-    ${combatSaveForm({save,dc})}`;
+    </form>
+    ${combatSaveForm()}`;
   const selector=document.activeElement.closest('.compact-header')?'.compact-header':'.turn-header';
   const focusBack=document.activeElement;
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
@@ -55,10 +55,9 @@ export function openConditions(getState,dispatch,{save,dc}={}){
   };
   const refresh=()=>refreshConditions?.();
   let refreshConditions;
-  if(!save)bindConditions();
+  bindConditions();
   document.body.append(dialog);
   dialog.showModal();
-  if(save)dialog.querySelector('[name=mode]')?.focus();
 
   function bindConditions(){
     const form=dialog.querySelector('[data-condition-form]');
