@@ -145,11 +145,22 @@
 }
 
 
-.turn-command-dialog > [data-choice] {
- display:grid;gap:3px;width:100%;margin-top:8px;padding:8px 12px;text-align:left;
- border:1px solid #735033;border-radius:8px;background:#282021;color:#f4e3cd;
+.turn-command-dropdown {
+ position:fixed;z-index:220;width:min(17rem,calc(100vw - 16px));overflow:auto;
+ padding:5px;border:1px solid #9a6a47;border-radius:8px;
+ background:#251d20;color:#f4e3cd;box-shadow:0 12px 30px #000b;
 }
-.turn-command-dialog > [data-choice] small {color:#e0cbbb}
+.turn-command-dropdown > button,.turn-command-dropdown form > button {
+ display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
+ padding:6px 9px;border-radius:5px;text-align:left;
+}
+.turn-command-dropdown > button+button,.turn-command-dropdown form > button+button {margin-top:4px}
+.turn-command-dropdown .ds-icon {flex:none;width:20px;height:20px}
+.turn-command-dropdown details {margin-bottom:5px}
+.turn-command-dropdown summary {min-height:44px;padding:10px 6px;cursor:pointer}
+.turn-command-dropdown label {display:grid;gap:3px;margin:6px}
+.turn-command-dropdown input {width:100%;min-height:44px}
+.condition-dialog [data-bless-completion]:not([hidden]) {display:grid;gap:8px}
 .condition-dialog .turn-save-modifiers {margin:0;padding:8px 10px;border:1px solid #735033;border-radius:8px}
 .condition-dialog .turn-save-modifiers label {display:flex;align-items:center;min-height:44px;gap:8px}
 .condition-dialog .turn-save-modifiers input {min-height:0}

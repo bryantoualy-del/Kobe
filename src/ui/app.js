@@ -6,7 +6,7 @@ import {supportCockpit,comboAvailability,ardentStage} from './support-ui.js';
 import {initJournal} from '../companion/journal.js';
 import {initSession} from '../companion/session.js';
 import {initInventory} from '../companion/inventory.js';
-import {rollPanel,roll,selectRollControl,rollCombatSave,setManualCombatEffect,updateSharedBlessing} from './social.js';
+import {rollPanel,roll,selectRollControl,rollCombatSave,resetSaveCompletion,setManualCombatEffect,updateSharedBlessing} from './social.js';
 import {mountConnect} from './connect-ui.js';
 import {kharvekPanel,openKharvekForm} from "./kharvek-ui.js";
 import {quickAttack,spellbookPanel,filterSpells,handleBookClick,handleBookControl,openSpellCast,openSpellDetail,openSpellResolve,openSpellControl} from './spell-ui.js';
@@ -116,10 +116,10 @@ function turnbar(){
    <button data-action="initiative" aria-label="Lancer l’initiative">${goldIcon('statistics/initiative')} Initiative +4</button>
    <button type="button" class="turn-eco-state ${state.economy.actionAvailable?'':'is-used'}" data-action="toggle-action" ${state.economy.actionAvailable?'data-rpg-economy-glow="action"':''} ${state.economy.actionAvailable&&(!active||!able)?'disabled':''} aria-label="Action ${state.economy.actionAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">${sharedIcon('action.economy.main.png')} Action <small>${state.economy.actionAvailable?'Disponible':'Utilisée · ↻'}</small></button>
    <button type="button" class="turn-eco-state ${state.economy.bonusAvailable?'':'is-used'}" data-action="toggle-bonus" ${state.economy.bonusAvailable?'data-rpg-economy-glow="bonus"':''} ${state.economy.bonusAvailable&&(!active||!able)?'disabled':''} aria-label="Action bonus ${state.economy.bonusAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">${sharedIcon('action.economy.bonus.png')} Bonus <small>${state.economy.bonusAvailable?'Disponible':'Utilisée · ↻'}</small></button>
-   <button type="button" class="turn-eco-state turn-reaction ${state.economy.reactionAvailable?'':'is-used'}" data-action="reaction-menu" aria-haspopup="dialog" ${state.economy.reactionAvailable?'data-rpg-economy-glow="reaction"':''} aria-label="Réaction ${state.economy.reactionAvailable?'disponible':'dépensée'}">${sharedIcon('action.economy.reaction.png')} Réaction <small>${state.economy.reactionAvailable?'Disponible':'Dépensée'}</small></button>
+   <button type="button" class="turn-eco-state turn-reaction ${state.economy.reactionAvailable?'':'is-used'}" data-action="reaction-menu" aria-expanded="false" aria-controls="turn-command-dropdown" ${state.economy.reactionAvailable?'data-rpg-economy-glow="reaction"':''} aria-label="Réaction ${state.economy.reactionAvailable?'disponible':'dépensée'}">${sharedIcon('action.economy.reaction.png')} Réaction <small>${state.economy.reactionAvailable?'Disponible':'Dépensée'}</small></button>
    <button data-combat="move" ${active&&able&&state.economy.movementRemaining?'':'disabled'}>${goldIcon('statistics/speed')} ${state.economy.movementRemaining} m <small>restants</small></button>
    <button class="turn-concentration ${state.concentration?'is-channeling':''}" ${state.concentration?'data-rpg-economy-glow="concentration"':''} data-combat="${state.concentration?'concentration-end':'concentration'}">${sharedIcon('action.concentration.png')} Concentration <small>${escapeHTML(state.concentration?.name??'aucune')}</small></button>
-   <button type="button" class="turn-rest" data-action="rest-menu" aria-haspopup="dialog">${goldIcon('actions/short-rest')} Repos</button>
+   <button type="button" class="turn-rest" data-action="rest-menu" aria-expanded="false" aria-controls="turn-command-dropdown">${goldIcon('actions/short-rest')} Repos</button>
  </section>`;
 }
 
@@ -131,6 +131,7 @@ function placeTurnFinish(){
 }
 tabletNav.addEventListener('change',placeTurnFinish);
 function render(){
+ closeTurnMenu();
  const bookScroll=mount.querySelector('.grimoire-list')?.scrollTop??0;
  const socialScroll=mount.querySelector('.social-content')?.scrollTop??0;
  const networkPanel=document.getElementById('rpg-connect');
@@ -327,72 +328,120 @@ async function dispatch(type,payload){
     }
   }
 }
-const restDetails={
- short:'1 heure · Inspiration bardique, Représentation et 6 charges de Khar-Vek. Dés de vie facultatifs.',
- long:'8 heures · PV, emplacements, ressources et 6 charges de Khar-Vek. Jusqu’à 5 dés de vie récupérés.'
-};
-
 function renderConditionButtons(){
  for(const button of mount.querySelectorAll('[data-action=conditions]'))button.outerHTML=conditionButton(state);
 }
 
-function openTurnMenu(title,trigger,content,choose){
- const dialog=document.createElement('dialog');
- dialog.className='combat-dialog condition-dialog turn-command-dialog';
- dialog.setAttribute('aria-labelledby','turn-command-title');
- dialog.innerHTML=`<header><h2 id="turn-command-title">${title}</h2><button type="button" data-close aria-label="Fermer">×</button></header>${content}`;
- dialog.addEventListener('click',event=>{
-   if(event.target.closest('[data-close]'))dialog.close();
+let turnMenu;
+function closeTurnMenu(restoreFocus=false){
+ if(!turnMenu)return;
+ const {panel,trigger}=turnMenu;
+ turnMenu=null;
+ panel.remove();
+ trigger.setAttribute('aria-expanded','false');
+ if(restoreFocus)trigger.focus({preventScroll:true});
+}
+
+function positionTurnMenu(){
+ if(!turnMenu)return;
+ const {panel,trigger}=turnMenu;
+ const anchor=trigger.getBoundingClientRect();
+ const left=Math.max(8,Math.min(anchor.left,innerWidth-panel.offsetWidth-8));
+ const below=innerHeight-anchor.bottom-12;
+ const above=anchor.top-12;
+ panel.style.maxHeight=Math.max(44,Math.max(below,above))+'px';
+ const top=panel.offsetHeight<=below||below>=above
+   ? anchor.bottom+4 : Math.max(8,anchor.top-panel.offsetHeight-4);
+ panel.style.left=left+'px';
+ panel.style.top=top+'px';
+}
+
+const turnOption=(choice,icon,label,disabled=false)=>
+ `<button type="button" data-choice="${choice}" ${disabled?'disabled':''}>${icon}<span>${label}</span></button>`;
+
+function restChoices(){
+ return turnOption('short',goldIcon('actions/short-rest'),'Repos court')+
+   turnOption('long',goldIcon('actions/long-rest'),'Repos long');
+}
+
+function reactionChoices(){
+ const icon=sharedIcon('action.economy.reaction.png');
+ if(!state.economy.reactionAvailable)return turnOption('restore',icon,'Restaurer la réaction');
+ const disabled=!canAct(state);
+ return turnOption('opportunity',goldIcon('actions/attack'),'Attaque d’opportunité',disabled)+
+   turnOption('spend',icon,'Dépenser manuellement',disabled)+
+   (disabled?'<p>Kobe ne peut pas agir.</p>':'');
+}
+
+function openTurnMenu(trigger){
+ if(turnMenu?.trigger===trigger){closeTurnMenu(true);return;}
+ closeTurnMenu();
+ const rest=trigger.dataset.action==='rest-menu';
+ const panel=document.createElement('div');
+ panel.id='turn-command-dropdown';
+ panel.className='turn-command-dropdown';
+ panel.setAttribute('role','group');
+ panel.setAttribute('aria-label',rest?'Repos':'Réactions');
+ panel.innerHTML=rest?restChoices():reactionChoices();
+ turnMenu={panel,trigger};
+ trigger.setAttribute('aria-expanded','true');
+ document.body.append(panel);
+ positionTurnMenu();
+ (panel.querySelector('button:not(:disabled)')??trigger).focus({preventScroll:true});
+ panel.addEventListener('click',async event=>{
    const option=event.target.closest('[data-choice]');
-   if(!option)return;
-   dialog.close();
-   void choose(option.dataset.choice);
+   if(!option||option.disabled)return;
+   const choice=option.dataset.choice;
+   if(rest){showRestConfirmation(panel,choice);return;}
+   closeTurnMenu(true);
+   if(choice==='restore'){
+     await dispatch('combat-correct',{field:'reactionAvailable',value:true,reason:'Restauration manuelle en mode table libre'});
+   }else{
+     await dispatch('spend',{economy:'reactionAvailable',opportunity:choice==='opportunity'});
+   }
+   mount.querySelector('[data-action=reaction-menu]')?.focus({preventScroll:true});
  });
- dialog.addEventListener('close',()=>{
-   dialog.remove();
-   if(!document.querySelector('dialog[open]'))mount.querySelector(`[data-action="${trigger}"]`)?.focus({preventScroll:true});
- },{once:true});
- document.body.append(dialog);
- dialog.showModal();
 }
 
-function openRestMenu(){
- openTurnMenu('Repos','rest-menu',`
-   <button type="button" data-choice="short"><strong>Repos court</strong><small>${restDetails.short}</small></button>
-   <button type="button" data-choice="long"><strong>Repos long</strong><small>${restDetails.long}</small></button>`,quickRest);
-}
-
-function openReactionMenu(){
- const ready=state.economy.reactionAvailable;
- const disabled=canAct(state)?'':'disabled';
- openTurnMenu('Réaction','reaction-menu',ready?`
-   <button type="button" data-choice="opportunity" ${disabled}><strong>Attaque d’opportunité</strong><small>Résoudre l’attaque à la table et dépenser la réaction.</small></button>
-   <button type="button" data-choice="spend" ${disabled}>Dépenser manuellement</button>
-   ${disabled?'<p>Kobe ne peut pas agir.</p>':''}`:
-   '<button type="button" data-choice="restore">Restaurer la réaction</button>',async choice=>{
-     if(choice==='restore'){
-       await dispatch('combat-correct',{field:'reactionAvailable',value:true,reason:'Restauration manuelle en mode table libre'});
-     }else{
-       await dispatch('spend',{economy:'reactionAvailable',opportunity:choice==='opportunity'});
-     }
-   });
-}
-
-function quickRest(kind){
+function showRestConfirmation(panel,kind){
  const long=kind==='long';
- companionRestConfirm(kind,restDetails[kind],()=>{
-   const dice=String(form.querySelector('[name=dice]')?.value??'').trim().split(/\s+/).filter(Boolean).map(Number);
-   const song=Number(form.querySelector('[name=song]')?.value);
-   dispatch('rest',{kind,confirmed:true,longEligible:long,dice,...(song?{song,songEligible:true}:{})});
- });
- const form=document.getElementById('companionRestConfirm');
- form.querySelector('details')?.remove();
- if(!long){
-   const options=document.createElement('details');
-   options.innerHTML='<summary>Dépenser des dés de vie</summary><label>Résultats des d8<input name="dice" placeholder="Ex. 4 6"></label><label>Chant reposant (d8)<input name="song" type="number" min="1" max="8"></label>';
-   form.querySelector('.companion-rest-actions').before(options);
- }
+ panel.innerHTML=`<form>
+   ${long?'':`<details><summary>Dés de vie</summary>
+     <label>Résultats des d8<input name="dice" placeholder="Ex. 4 6"></label>
+     <label>Chant reposant (d8)<input name="song" type="number" min="1" max="8"></label>
+   </details>`}
+   <button type="submit" class="primary">${goldIcon(long?'actions/long-rest':'actions/short-rest')}
+     Confirmer le repos ${long?'long':'court'}</button>
+   <button type="button" data-cancel-rest>Annuler</button>
+ </form>`;
+ positionTurnMenu();
+ panel.querySelector('summary')?.addEventListener('click',()=>requestAnimationFrame(positionTurnMenu));
+ panel.querySelector('[data-cancel-rest]').onclick=()=>closeTurnMenu(true);
+ const form=panel.querySelector('form');
+ form.querySelector('button').focus({preventScroll:true});
+ form.onsubmit=async event=>{
+   event.preventDefault();
+   const fields=new FormData(form);
+   const dice=String(fields.get('dice')??'').trim().split(/\s+/).filter(Boolean).map(Number);
+   const song=Number(fields.get('song'));
+   closeTurnMenu(true);
+   await dispatch('rest',{kind,confirmed:true,longEligible:long,dice,...(song?{song,songEligible:true}:{})});
+   mount.querySelector('[data-action=rest-menu]')?.focus({preventScroll:true});
+ };
 }
+
+document.addEventListener('pointerdown',event=>{
+ if(turnMenu&&!turnMenu.panel.contains(event.target)&&!turnMenu.trigger.contains(event.target))closeTurnMenu();
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&turnMenu){event.preventDefault();closeTurnMenu(true);}
+});
+document.addEventListener('focusin',event=>{
+ if(turnMenu&&!turnMenu.panel.contains(event.target)&&!turnMenu.trigger.contains(event.target))closeTurnMenu();
+});
+window.addEventListener('resize',positionTurnMenu);
+window.addEventListener('scroll',positionTurnMenu,{passive:true});
+
 async function download(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 async function importFile(){const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const raw=await input.files[0].text(),preview=store.preview(raw);if(!await RPGDialogs.confirm(`Remplacer l'état courant ? PV importés : ${preview.summary.hp.current}. Une sauvegarde originale sera conservée.`))return;const r=await store.import(preview);problem=r.ok?'Import confirmé et enregistré.':r.message;}catch(e){problem='Import refusé : '+e.message;}render();};input.click();}
 let noteTimer;
@@ -418,8 +467,7 @@ mount.addEventListener('change',e=>{if(e.target.id!=='spell-search')handleBookCo
 mount.addEventListener('click',async e=>{
  const menu=e.target.closest('[data-action="rest-menu"],[data-action="reaction-menu"]');
  if(menu){
-   if(menu.dataset.action==='rest-menu')openRestMenu();
-   else openReactionMenu();
+   openTurnMenu(menu);
    return;
  }
  if(handleBookClick(state,e.target))return;
@@ -443,7 +491,7 @@ mount.addEventListener('click',async e=>{
    }
    return;
  }
- if(e.target.closest('[data-network-link]')){e.preventDefault();groupOpen=true;render();window.scrollTo(0,0);return;}const view=e.target.closest('[data-combat-view],[data-social-view]');if(view){if(view.dataset.combatView){combatView=view.dataset.combatView;sessionStorage.setItem('combat-pane',combatView);}else {socialView=view.dataset.socialView;mount.querySelector('.social-content')?.scrollTo(0,0);}render();return;}if(selectRollControl(e.target))return;if(e.target.closest('[data-inventory-link]'))inventoryDesk.open=true;const check=e.target.closest('[data-roll]');if(check){await roll(check.dataset.roll,dispatch);return;}const charge=e.target.closest('[data-charge-value]');if(charge){await dispatch('correct',{field:'charges',value:Number(charge.dataset.chargeValue),reason:'Ajustement des charges'});return;}const kv=e.target.closest('[data-kharvek]');if(kv){openKharvekForm(kv.dataset.kharvek,state,dispatch);return;}const cast=e.target.closest('[data-cast]');if(cast){openSpellCast(cast.dataset.cast,state,dispatch);return;}const detail=e.target.closest('[data-spell-detail]');if(detail){openSpellDetail(detail.dataset.spellDetail);return;}const fav=e.target.closest('[data-favorite]');if(fav){const id=fav.dataset.favorite,ids=state.preferences.favorites.includes(id)?state.preferences.favorites.filter(x=>x!==id):[...state.preferences.favorites,id];await dispatch('favorites',{ids});return;}const sr=e.target.closest('[data-spell-resolve]');if(sr){openSpellResolve(sr.dataset.spellResolve,state,dispatch);return;}const sc=e.target.closest('[data-spell-control]');if(sc){openSpellControl(sc.dataset.spellControl,state,dispatch);return;}const slot=e.target.closest('[data-slot]');if(slot){await dispatch('slot-correct',{level:Number(slot.dataset.slot),value:Number(slot.dataset.slotValue),reason:'Ajustement du grimoire'});return;}const combat=e.target.closest('[data-combat]');if(combat&&combat.dataset.combat==='fire-bolt'){await quickAttack(dispatch,mount.querySelector('#signature-target')?.value??'Cible annoncée',mount.querySelector('[name=signature-mode]:checked')?.value??'normal',mount.querySelector('#signature-dice')?.value??'');return;}if(combat){if(combat.dataset.restKind){quickRest(combat.dataset.restKind);return;}openCombatForm(combat.dataset.combat,state,dispatch,table?.status());return;}const tab=e.target.closest('[data-tab]');if(tab){groupOpen=false;resultRibbon.hidden=true;window.CompanionResultFocus?.hide?.();await dispatch('preferences',{tab:tab.dataset.tab});window.scrollTo(0,0);return;}const target=e.target.closest('[data-action]');if(!target)return;const a=target.dataset.action;if(a==='conditions'){openConditions(()=>state,dispatch);return;}if(a==='initiative'){const die=1+Math.floor(Math.random()*20);await dispatch('initiative-roll',{die});return;}if(['damage','heal','temp'].includes(a)){const raw=await RPGDialogs.prompt(a==='damage'?'Dégâts reçus':a==='heal'?'PV récupérés':'PV temporaires reçus','1');if(raw===null)return;const amount=Number(raw);if(!Number.isSafeInteger(amount)||amount<=0||amount>10000){await RPGDialogs.alert('Saisir un nombre entier entre 1 et 10 000.');return;}await dispatch(a==='temp'?'set-temp-hp':a,{amount,...(a==='damage'?{critical:document.querySelector('#critical')?.checked===true}:{})});return;}if(a.startsWith('toggle-')){const key={ 'toggle-action':'actionAvailable','toggle-bonus':'bonusAvailable'}[a];if(key){await dispatch(state.economy[key]?'spend':'combat-correct',state.economy[key]?{economy:key}:{field:key,value:true,reason:'Restauration manuelle en mode table libre'});return;}}if(a.startsWith('spend-')){const key={ 'spend-action':'actionAvailable','spend-bonus':'bonusAvailable','spend-reaction':'reactionAvailable'}[a];await dispatch('spend',{economy:key});return;}if(a==='rpg-connect'){table.togglePanel();return;}if(a==='signal-turn-end'){await table.signalTurnEnd();return;}if(a==='local-next-turn'){if(table?.status().shared)return;await dispatch(state.combat.phase==='active'?'turn-next':'turn-start',{turn:state.turn.startRevision+1,epoch:state.turn.epoch,combatId:state.turn.combatId});return;}if(a==='save-notes'){await dispatch('notes',{text:document.querySelector('#notes').value});return;}if(a==='undo'){if(state.undo)await dispatch('undo',{commandId:state.undo.commandId});return;}if(a==='correct'){const value=await RPGDialogs.prompt('Nouveaux PV (0 à '+state.hp.max+')',state.hp.current);if(value===null)return;const v=Number(value);if(!Number.isSafeInteger(v)||v<0||v>state.hp.max){problem='Valeur de PV invalide.';render();return;}const reason='Correction de table';await dispatch('correct',{field:'hp',value:v,reason:reason.trim()});return;}if(a==='export'){await download(store.export(),'kobe-sauvegarde-v1.json');return;}if(a==='import'){await importFile();}});
+ if(e.target.closest('[data-network-link]')){e.preventDefault();groupOpen=true;render();window.scrollTo(0,0);return;}const view=e.target.closest('[data-combat-view],[data-social-view]');if(view){if(view.dataset.combatView){combatView=view.dataset.combatView;sessionStorage.setItem('combat-pane',combatView);}else {socialView=view.dataset.socialView;mount.querySelector('.social-content')?.scrollTo(0,0);}render();return;}if(selectRollControl(e.target))return;if(e.target.closest('[data-inventory-link]'))inventoryDesk.open=true;const check=e.target.closest('[data-roll]');if(check){await roll(check.dataset.roll,dispatch);return;}const charge=e.target.closest('[data-charge-value]');if(charge){await dispatch('correct',{field:'charges',value:Number(charge.dataset.chargeValue),reason:'Ajustement des charges'});return;}const kv=e.target.closest('[data-kharvek]');if(kv){openKharvekForm(kv.dataset.kharvek,state,dispatch);return;}const cast=e.target.closest('[data-cast]');if(cast){openSpellCast(cast.dataset.cast,state,dispatch);return;}const detail=e.target.closest('[data-spell-detail]');if(detail){openSpellDetail(detail.dataset.spellDetail);return;}const fav=e.target.closest('[data-favorite]');if(fav){const id=fav.dataset.favorite,ids=state.preferences.favorites.includes(id)?state.preferences.favorites.filter(x=>x!==id):[...state.preferences.favorites,id];await dispatch('favorites',{ids});return;}const sr=e.target.closest('[data-spell-resolve]');if(sr){openSpellResolve(sr.dataset.spellResolve,state,dispatch);return;}const sc=e.target.closest('[data-spell-control]');if(sc){openSpellControl(sc.dataset.spellControl,state,dispatch);return;}const slot=e.target.closest('[data-slot]');if(slot){await dispatch('slot-correct',{level:Number(slot.dataset.slot),value:Number(slot.dataset.slotValue),reason:'Ajustement du grimoire'});return;}const combat=e.target.closest('[data-combat]');if(combat&&combat.dataset.combat==='fire-bolt'){await quickAttack(dispatch,mount.querySelector('#signature-target')?.value??'Cible annoncée',mount.querySelector('[name=signature-mode]:checked')?.value??'normal',mount.querySelector('#signature-dice')?.value??'');return;}if(combat){openCombatForm(combat.dataset.combat,state,dispatch,table?.status());return;}const tab=e.target.closest('[data-tab]');if(tab){groupOpen=false;resultRibbon.hidden=true;window.CompanionResultFocus?.hide?.();await dispatch('preferences',{tab:tab.dataset.tab});window.scrollTo(0,0);return;}const target=e.target.closest('[data-action]');if(!target)return;const a=target.dataset.action;if(a==='conditions'){openConditions(()=>state,dispatch);return;}if(a==='initiative'){const die=1+Math.floor(Math.random()*20);await dispatch('initiative-roll',{die});return;}if(['damage','heal','temp'].includes(a)){const raw=await RPGDialogs.prompt(a==='damage'?'Dégâts reçus':a==='heal'?'PV récupérés':'PV temporaires reçus','1');if(raw===null)return;const amount=Number(raw);if(!Number.isSafeInteger(amount)||amount<=0||amount>10000){await RPGDialogs.alert('Saisir un nombre entier entre 1 et 10 000.');return;}await dispatch(a==='temp'?'set-temp-hp':a,{amount,...(a==='damage'?{critical:document.querySelector('#critical')?.checked===true}:{})});return;}if(a.startsWith('toggle-')){const key={ 'toggle-action':'actionAvailable','toggle-bonus':'bonusAvailable'}[a];if(key){await dispatch(state.economy[key]?'spend':'combat-correct',state.economy[key]?{economy:key}:{field:key,value:true,reason:'Restauration manuelle en mode table libre'});return;}}if(a.startsWith('spend-')){const key={ 'spend-action':'actionAvailable','spend-bonus':'bonusAvailable','spend-reaction':'reactionAvailable'}[a];await dispatch('spend',{economy:key});return;}if(a==='rpg-connect'){table.togglePanel();return;}if(a==='signal-turn-end'){await table.signalTurnEnd();return;}if(a==='local-next-turn'){if(table?.status().shared)return;await dispatch(state.combat.phase==='active'?'turn-next':'turn-start',{turn:state.turn.startRevision+1,epoch:state.turn.epoch,combatId:state.turn.combatId});return;}if(a==='save-notes'){await dispatch('notes',{text:document.querySelector('#notes').value});return;}if(a==='undo'){if(state.undo)await dispatch('undo',{commandId:state.undo.commandId});return;}if(a==='correct'){const value=await RPGDialogs.prompt('Nouveaux PV (0 à '+state.hp.max+')',state.hp.current);if(value===null)return;const v=Number(value);if(!Number.isSafeInteger(v)||v<0||v>state.hp.max){problem='Valeur de PV invalide.';render();return;}const reason='Correction de table';await dispatch('correct',{field:'hp',value:v,reason:reason.trim()});return;}if(a==='export'){await download(store.export(),'kobe-sauvegarde-v1.json');return;}if(a==='import'){await importFile();}});
 const load=await store.load();state=load.state;if(state.preferences.tab==='kharvek'){combatView='kharvek';}loaded=true;
 const journalApi={events:()=>state.journal,log:message=>{const toast=sessionDesk.querySelector('#sessionToast');if(toast)toast.textContent=message;}};
 document.body.append(sessionDesk);
@@ -467,9 +515,13 @@ document.addEventListener('submit', event => {
  const form = event.target.closest('[data-combat-save-form]');
  if (!form) return;
  event.preventDefault();
- void rollCombatSave(form);
+ if(form.elements.ability)rollCombatSave(form,event.submitter?.name==='completeBless');
 });
 
+document.addEventListener('input',event=>{
+ const field=event.target;
+ if(field.name!=='blessDie'&&field.form?.matches('[data-combat-save-form]'))resetSaveCompletion(field.form);
+});
 document.addEventListener('change', event => {
  if (event.target.matches('[data-manual-effect]')) {
   setManualCombatEffect(event.target);
