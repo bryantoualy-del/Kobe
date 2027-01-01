@@ -8,9 +8,14 @@ export const groups={
  'Sauvegardes':abilities.map((n,i)=>['Sauvegarde '+n,saves[i],[1,5].includes(i)?'Maîtrise':'']),
  'Initiative':[['Initiative',4,'Touche-à-tout']]
 };
-export function resolveRoll({name,mode,dice}){
+export function resolveRoll({name,mode,dice,aura=false,blessDie=0}){
  const row=Object.values(groups).flat().find(([label])=>label===name);
  if(!row||!['normal','adv','dis'].includes(mode)||!Array.isArray(dice)||dice.length!==(mode==='normal'?1:2)||dice.some(x=>!Number.isInteger(x)||x<1||x>20))throw Error('Saisissez un d20 valide par dé demandé.');
+ const save=groups.Sauvegardes.includes(row);
+ if(typeof aura!=='boolean'||!Number.isInteger(blessDie)||blessDie<0||blessDie>4||(!save&&(aura||blessDie))){
+  throw Error('Modificateurs de sauvegarde invalides.');
+ }
  const chosen=mode==='adv'?Math.max(...dice):Math.min(...dice);
- return {label:name,bonus:row[1],mode,dice,total:chosen+row[1]};
+ const bonus=row[1]+(aura?4:0)+blessDie;
+ return {label:name,bonus,mode,dice,total:chosen+bonus};
 }

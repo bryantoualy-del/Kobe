@@ -111,7 +111,7 @@ function combatResources({inspiration, charges, cry}) {
   </section>`;
 }
 
-export function supportCockpit(state, addHeal = false, savePanel = '') {
+export function supportCockpit(state, addHeal = false) {
   const favorites = state.preferences.favorites.map(spellById).filter(Boolean);
   const actionFavorites = favorites.filter(spell => spell.economy === 'actionAvailable');
   const bonusFavorites = favorites.filter(spell => spell.economy === 'bonusAvailable');
@@ -136,7 +136,6 @@ export function supportCockpit(state, addHeal = false, savePanel = '') {
         <button type="button" data-intent="Offensif">${spellGlyph('fire-bolt')} Attaquer</button>
         <button type="button" data-intent="Contrôle & Défense">${spellGlyph('circle-of-power')} Contrôler</button>
         <button type="button" data-tab="spells" aria-label="Gérer les favoris dans Sorts & pouvoirs">${utilityGlyph('star')} Favoris</button>
-        ${savePanel}
       </div>
     </div>
     <aside class="turn-sidebar">

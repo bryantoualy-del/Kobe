@@ -24,27 +24,27 @@ try{
    const page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(url+'#roster='+Buffer.from(JSON.stringify(roster)).toString('base64url'));
-   const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(label=>[...document.querySelectorAll('[role=tab]')].some(el=>el.textContent===label&&el.getAttribute('aria-selected')==='true'),name);};
+   const tab=async name=>{await page.getByRole('tab',{name,exact:true}).click();await page.waitForFunction(label=>[...document.querySelectorAll('[role=tab]')].some(el=>el.textContent.trim()===label&&el.getAttribute('aria-selected')==='true'),name);};
    const capture=name=>page.screenshot({path:'screenshots/'+engine.name()+'-v11-'+name+'.png'});
-   await page.getByText('Prêt hors ligne',{exact:true}).waitFor();
+   await page.waitForFunction(()=>document.querySelector('#app [data-cache-status]')?.textContent==='Prêt hors ligne'&&!!navigator.serviceWorker.controller);
    await capture('combat');
    assert.equal(await page.locator('.dragon-art').count(),0);
    assert.equal(await page.locator('[data-combat-view]').count(),1);
    assert.equal(await page.locator('[data-combat-view=resources],[data-combat-view=powers]').count(),0);
    assert.equal(await page.locator('.turn-more').count(),0);
    await page.getByRole('button',{name:'Lancer l’initiative'}).click();
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kobe-companion:v1')).state.journal.at(-1)?.sourceId==='initiative-roll');
-   await page.getByRole('button',{name:'Repos court',exact:true}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('kobe-companion:v1'))?.state?.journal?.at(-1)?.sourceId==='initiative-roll');
+   await page.locator('[data-action=rest-menu]').click();await page.getByRole('button',{name:'Repos court',exact:true}).click();
    await page.getByRole('button',{name:'Annuler',exact:true}).click();
-   const openStates=()=>page.locator('.turn-header [data-action=conditions]').click();
-   const states=page.getByRole('dialog',{name:'États de Kobe'});
+   const openStates=()=>page.locator('[data-action=conditions]:visible').click();
+   const states=page.getByRole('dialog',{name:'États et effets'});
    const addState=async (id,duration='manual')=>{
     await states.locator('select[name=name]').selectOption(id);
     await states.locator('select[name=duration]').selectOption(duration);
     await states.getByRole('button',{name:'Ajouter',exact:true}).click();
     await states.locator('[data-remove-condition='+id+']').waitFor();
    };
-   const closeStates=()=>states.getByRole('button',{name:'Fermer les états'}).click();
+   const closeStates=()=>states.getByRole('button',{name:'Fermer',exact:true}).click();
    const attack=page.locator('.turn-lane [data-cast=fire-bolt]');
    await openStates();
    await addState('stunned');
@@ -69,7 +69,7 @@ try{
    await closeStates();
    assert.equal(await attack.isDisabled(),true);
    await page.getByRole('button',{name:'Tour suivant',exact:true}).click();
-   await page.locator('.turn-header [data-action=conditions]').getByText('Aucun').waitFor();
+   await page.locator('[data-action=conditions]:visible').getByText('Aucun').waitFor();
    assert.equal(await attack.isEnabled(),true);
    await page.locator('[data-ribbon-close]').click();
    await page.locator('[data-intent=Offensif]').click();
@@ -89,9 +89,9 @@ try{
    await page.locator('dialog[open] select[name=result]').selectOption('hit');
    await page.locator('dialog[open] button[type=submit]').click();
    await page.locator('dialog[open]').waitFor({state:'detached'});
-   await page.getByRole('button',{name:'Repos long',exact:true}).first().click();
+   await page.locator('[data-action=rest-menu]').click();await page.getByRole('button',{name:'Repos long',exact:true}).click();
    await page.getByRole('button',{name:'Annuler',exact:true}).click();
-   await page.getByRole('button',{name:'Repos long',exact:true}).first().click();
+   await page.locator('[data-action=rest-menu]').click();await page.getByRole('button',{name:'Repos long',exact:true}).click();
    await capture('confirmation-repos');
    await page.getByRole('button',{name:'Confirmer le repos long'}).click();
    await tab('Social');await page.locator('[data-social-view=inventory]').click();
@@ -110,7 +110,7 @@ try{
    await page.locator('#inventoryObjectList').getByText('Flûte').waitFor();
    await tab('Social');
    await page.locator('[data-social-view=profile]').click();await page.locator('[data-roll=Persuasion]').waitFor();
-   assert.equal(await page.locator('[data-roll]').count(),31);
+   assert.equal(await page.locator('#v3-root [data-roll]').count(),31);
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.locator('[data-roll=Persuasion]').click();
    const overlay=page.locator('#ccDiceOverlay.open[data-dismissable="1"]');await overlay.waitFor();
@@ -124,6 +124,12 @@ try{
 
     await page.locator('[data-roll="'+name+'"]').click();await page.locator('[name=answer]').fill(dice);await page.locator('[data-dialog-accept]').click();
     await page.waitForFunction(total=>document.querySelector('output.ribbon')?.textContent.endsWith('= '+total),total);
+    if(name.startsWith('Sauvegarde')){
+     const saveResult=page.locator('#ccDiceOverlay.open .cc-dice-result.show');
+     await saveResult.waitFor();
+     assert.equal(await saveResult.locator('.cc-dice-total').innerText(),String(total));
+     await page.locator('#ccDiceOverlay.open').click();
+    }
    }
    await page.locator('[data-roll-pane=skills]').click();await page.evaluate(()=>scrollTo(0,0));await capture('social');
    await tab('Journal');

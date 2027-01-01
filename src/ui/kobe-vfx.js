@@ -17,23 +17,35 @@ const THEMES=Object.freeze({
  control:{color:'#bb90dc',light:'#f9e5ff',dark:'#643b86',glyph:'◇',duration:700,burst:7},
  inspiration:{color:'#e5b963',light:'#f0e5ce',dark:'#b86637',glyph:'✧',duration:650,burst:7}
 });
-const FX_MODE='kobe-fx-cinematic';
-let cinema=true;
-try{cinema=globalThis.localStorage?.getItem(FX_MODE)!=='false';}catch{}
-export const cinematicFx=()=>cinema;
-export function setCinematicFx(value){
- cinema=value;
- try{globalThis.localStorage?.setItem(FX_MODE,String(value));}catch{}
-}
+const FX_PREF='kobe-fx-preference';
+const FX_MODES=['cinematic','light','off'];
 const REDUCED='(prefers-reduced-motion: reduce)';
+let preference='cinematic';
+try{
+ const stored=globalThis.localStorage?.getItem(FX_PREF);
+ if(FX_MODES.includes(stored))preference=stored;
+ else if(globalThis.localStorage?.getItem('kobe-vfx-enabled')==='false')preference='off';
+ else if(globalThis.localStorage?.getItem('kobe-fx-cinematic')==='false')preference='light';
+}catch{}
+export const fxPreference=()=>preference;
+export function setFxPreference(value){
+ if(!FX_MODES.includes(value))return;
+ preference=value;
+ try{globalThis.localStorage?.setItem(FX_PREF,value);}catch{}
+ if(value==='off')stopKobeVfx();
+}
 let active=null,cleanupTimer=null,onLegacyFinish,styleReady=false;
 const isBrowser=()=>typeof document!=='undefined'&&typeof window!=='undefined';
-function enabled(){
- if(!isBrowser())return false;
- if(document.documentElement.dataset.still==='true')return false;
- if(window.matchMedia?.(REDUCED).matches)return false;
- try{if(localStorage.getItem('kobe-vfx-enabled')==='false')return false;}catch{}
- return true;
+export function fxEnabled(){
+ return isBrowser()&&preference!=='off'&&document.documentElement.dataset.still!=='true'
+   &&!window.matchMedia(REDUCED).matches;
+}
+function cinematicFx(){
+ return preference==='cinematic'&&!(navigator.deviceMemory>0&&navigator.deviceMemory<=4);
+}
+if(isBrowser()){
+ const reduced=window.matchMedia(REDUCED);
+ reduced.addEventListener('change',()=>{if(reduced.matches)stopKobeVfx();});
 }
 const spellEffects=Object.freeze({
  fireball:'fireball',
@@ -65,7 +77,7 @@ export function vfxForCommand(type,payload={}){
 }
 
 export function playCombatVfx(kind,onFinish){
- if(!enabled())return false;
+ if(!fxEnabled())return false;
  stopKobeVfx();
  if(cinematicFx()&&playPremiumFx(kind,onFinish))return true;
  const fallback=legacyEffects[kind]??kind;
@@ -273,7 +285,7 @@ export function stopKobeVfx(){
 export function playKobeVfx(kind,{intensity='normal',localized=false,onFinish}={}){
  // Old gallery identifiers remain readable but use the exact standard healing FX.
  if(['kharvek','rally','survivors'].includes(kind))kind='heal';
- const theme=THEMES[kind];if(!theme||!enabled())return false;
+ const theme=THEMES[kind];if(!theme||!fxEnabled())return false;
  try{if(intensity==='normal')intensity=localStorage.getItem('kobe-vfx-intensity')||'normal';}catch{}
  if(!['subtle','normal','spectacular'].includes(intensity))intensity='normal';
  installStyle();stopKobeVfx();onLegacyFinish=onFinish;

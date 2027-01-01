@@ -1,3 +1,4 @@
+import {fxPreference,setFxPreference} from './kobe-vfx.js';
 import {CONDITION_NAMES, conditionId, conditionName} from '../kobe/conditions.js';
 import {conditionGlyph} from './icons.js';
 import {createConnect} from '../kobe/connect.js';
@@ -38,6 +39,23 @@ export function mountConnect(store,quickActions,dispatch,onStatus){
   panel.id='kobe-rpg-panel';
   for(const selector of ['.rpg-connect-launch','.rpg-session-banner','.rpg-self-conditions','.rpg-targets-block','.rpg-target-active','.rpg-resolution-toast'])shell.querySelector(selector)?.remove();
   const invitation=panel.querySelector('[name=invite]');invitation.setAttribute('aria-label','Invitation Kobe');invitation.dataset.invite='';
+  const settings=document.createElement('details');
+  settings.className='kobe-visual-settings';
+  settings.innerHTML=`<summary>Préférences visuelles</summary>
+    <label>Animations de combat
+      <select aria-label="Animations de combat">
+        <option value="cinematic">Cinématiques</option>
+        <option value="light">Discrètes</option>
+        <option value="off">Désactivées</option>
+      </select>
+    </label>
+    <small>La réduction des animations de l’appareil est respectée.</small>`;
+  const fxSelect=settings.querySelector('select');
+  fxSelect.value=fxPreference();
+  fxSelect.onchange=()=>setFxPreference(fxSelect.value);
+  const offlineStatus=text('small','','rpg-offline-status');
+  offlineStatus.dataset.cacheStatus='';
+  panel.append(settings,offlineStatus);
   const requests=document.createElement('div');requests.className='rpg-request-list';panel.append(requests);
   const localButton=text('button','Reprendre en local');
   localButton.type='button';

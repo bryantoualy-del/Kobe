@@ -44,11 +44,11 @@ try{
   page.setDefaultTimeout(10000);
   const url='http://127.0.0.1:'+server.address().port+'/';
   await page.goto(url);
-  await page.getByText('Prêt hors ligne',{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.querySelector('#app [data-cache-status]')?.textContent==='Prêt hors ligne'&&!!navigator.serviceWorker.controller);
   if(options.offline){
    await context.setOffline(true);
    await page.reload();
-   await page.getByText('Prêt hors ligne',{exact:true}).waitFor();
+   await page.waitForFunction(()=>document.querySelector('#app [data-cache-status]')?.textContent==='Prêt hors ligne'&&!!navigator.serviceWorker.controller);
    assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true);
   }
   if(options.combat){
