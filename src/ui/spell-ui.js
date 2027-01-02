@@ -55,7 +55,7 @@ function levelPicker(s,spell){
 }
 function attackOptions(spell){
  if(spell.id!=='fire-bolt')return '';
- return `<details class="attack-options"><summary>Avantage & dés physiques</summary><fieldset class="signature-modes"><legend>Jet d’attaque</legend>${[['normal','Normal'],['advantage','Avantage'],['disadvantage','Désavantage']].map(([v,label])=>`<label><input type="radio" name="signature-mode" value="${v}" ${v==='normal'?'checked':''}><span>${label}</span></label>`).join('')}</fieldset><label>D20 physiques<input id="signature-dice" placeholder="Facultatif" autocomplete="off"></label></details>`;
+ return `<div class="attack-options"><fieldset class="signature-modes"><legend>Jet d’attaque</legend>${[['normal','Normal'],['advantage','Avantage'],['disadvantage','Désavantage']].map(([v,label])=>`<label><input type="radio" name="signature-mode" value="${v}" ${v==='normal'?'checked':''}><span>${label}</span></label>`).join('')}</fieldset><details class="tablet-manual"><summary aria-label="Saisie manuelle D20"><img src="assets/icons/shared/v1.0.0/ui.edit.webp" alt=""></summary><label>D20 physiques<input id="signature-dice" placeholder="Facultatif" autocomplete="off"></label></details></div>`;
 }
 function spellRow(state, spell) {
   const favorite = state.preferences.favorites.includes(spell.id);
