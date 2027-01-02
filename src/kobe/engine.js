@@ -76,7 +76,7 @@ export function transition(state, command, context = {}) {
           delete s.turn.tableKey;
         }
         const expired=expireTurnEffects(s,p.turn);
-        advance(s,6); s.combat.round++;s.combat.turnDamage=0;s.combat.phase='active';s.combat.bonusSpell=false;s.combat.leveledAction=false; s.turn.startRevision = p.turn; s.economy = freshEconomy(); label = `Début du tour ${p.turn+1}`;
+        advance(s,6); s.combat.round++;s.combat.turnDamage=0;s.combat.incomingTurnDamage=0;s.combat.phase='active';s.combat.bonusSpell=false;s.combat.leveledAction=false; s.turn.startRevision = p.turn; s.economy = freshEconomy(); label = `Début du tour ${p.turn+1}`;
         if(expired.length)label+=' · Fin : '+expired.join(', ');
         break;
       }

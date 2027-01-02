@@ -9,7 +9,7 @@ const num=(v,min,max)=>need(Number.isSafeInteger(v)&&v>=min&&v<=max,'Nombre hors
 const txt=v=>typeof v==='string'&&v.trim().length>0&&v.length<=120;
 export function validateCombat(s){
  const b=s.combat;need(b&&Array.isArray(b.targets)&&Array.isArray(b.conditions),'Combat invalide.');
- num(b.turnDamage??0,0,Number.MAX_SAFE_INTEGER);num(b.round,1,1000000);num(b.elapsed,0,100000000);num(b.hitDice,0,10);num(b.performance,0,1);
+ num(b.turnDamage??0,0,Number.MAX_SAFE_INTEGER);num(b.incomingTurnDamage??0,0,Number.MAX_SAFE_INTEGER);num(b.round,1,1000000);num(b.elapsed,0,100000000);num(b.hitDice,0,10);num(b.performance,0,1);
  need(['active','ended'].includes(b.phase)&&typeof b.bonusSpell==='boolean','Tour invalide.');
  num(b.death.success,0,3);num(b.death.failure,0,3);need(typeof b.death.stable==='boolean'&&typeof b.death.dead==='boolean','Mort invalide.');
  need(b.targets.length<=100&&new Set(b.targets.map(t=>t.id)).size===b.targets.length,'Cibles invalides.');
@@ -24,6 +24,7 @@ export function validateCombat(s){
 export function endConcentration(s){const id=s.concentration?.id;s.concentration=null;if(id)removeSpellEffects(s,e=>e.concentrationId===id);s.pendingResolutions=s.pendingResolutions.filter(p=>p.kind!=='concentration'&&(!id||p.concentrationId!==id));}
 export function advance(s,seconds){s.combat.elapsed+=seconds;const expired=s.effects.filter(e=>e.expires<=s.combat.elapsed);removeSpellEffects(s,e=>e.expires<=s.combat.elapsed);for(const e of expired)if(e.kind==='condition')s.combat.conditions=s.combat.conditions.filter(x=>x!==e.conditionName);if(expired.some(e=>e.id===s.concentration?.id))endConcentration(s);s.pendingResolutions=s.pendingResolutions.filter(r=>!r.expires||r.expires>s.combat.elapsed);return expired;}
 export function afterDamage(s,amount,id,oldHP,critical=false,absorbed=0){
+ s.combat.incomingTurnDamage=(s.combat.incomingTurnDamage??0)+amount;
  if(s.hp.current===0){endConcentration(s);if(oldHP===0){s.combat.death.stable=false;s.combat.death.failure=Math.min(3,s.combat.death.failure+(critical?2:1));}if(amount-absorbed-oldHP>=s.hp.max||s.combat.death.failure===3)s.combat.death.dead=true;}
  else if(amount>0&&s.concentration)s.pendingResolutions.push({id,kind:'concentration',dc:Math.max(10,Math.floor(amount/2)),concentrationId:s.concentration.id});
 }

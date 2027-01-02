@@ -65,3 +65,16 @@ test('Mobile secondary views retain the turn control',()=>{
   const app=readFileSync(new URL('../src/ui/app.js',import.meta.url),'utf8');
   assert.match(app,/local-next-turn/);
 });
+
+test('Le compteur de dommages reçus reste distinct des dégâts infligés et se réinitialise au tour suivant',()=>{
+ let s=initialState();
+ s=run(s,'set-temp-hp',{amount:5});
+ s=run(s,'damage',{amount:9});
+ assert.equal(s.combat.incomingTurnDamage,9);
+ assert.equal(s.hp.current,79);
+ assert.equal(s.combat.turnDamage??0,0);
+ s=run(s,'heal',{amount:3});
+ assert.equal(s.combat.incomingTurnDamage,9);
+ s=run(s,'turn-next',nextPayload(s));
+ assert.equal(s.combat.incomingTurnDamage,0);
+});

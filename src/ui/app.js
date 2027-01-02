@@ -54,11 +54,13 @@ function header(){
      </div>
      <label class="turn-value tempstat"><input id="tempHpInput" type="number" min="0" max="10000" aria-label="PV temporaires de Kobe" value="${state.hp.temp}"> ${goldIcon('statistics/hp')} PV temp.</label>
      <span class="turn-metric">${goldIcon('statistics/armor-class')} CA <b>${state.profile.ac}</b></span>
+     <button type="button" class="turn-metric turn-initiative" data-action="initiative" aria-label="Lancer l’initiative">${goldIcon('statistics/initiative')} Init. <b>+4</b></button>
+     <span class="turn-metric turn-speed">${goldIcon('statistics/speed')} Vitesse <b>9 m</b></span>
      <span class="turn-metric">${goldIcon('statistics/spell-save-dc')} DD <b>17</b></span>
      <span class="turn-metric" title="Bonus de maîtrise">${goldIcon('statistics/proficiency')} Maîtrise <b>+4</b></span>
      <span class="turn-metric" title="Dés de vie">${goldIcon('statistics/hit-dice')} Dés de vie <b>${state.combat.hitDice}/10</b></span>
+     ${conditionButton(state)}
    </div>
-   ${conditionButton(state)}
    ${characteristics()}
  </header>`;
 }
@@ -113,11 +115,11 @@ function turnbar(){
  const able=canAct(state);
  return `<section id="cc-turnbar-standard" class="turnbar turn-strip" aria-label="Barre de tour">
    <strong class="turn-number">Tour ${state.turn.startRevision+1}</strong>
-   <button data-action="initiative" aria-label="Lancer l’initiative">${goldIcon('statistics/initiative')} Initiative +4</button>
    <button type="button" class="turn-eco-state ${state.economy.actionAvailable?'':'is-used'}" data-action="toggle-action" ${state.economy.actionAvailable?'data-rpg-economy-glow="action"':''} ${state.economy.actionAvailable&&(!active||!able)?'disabled':''} aria-label="Action ${state.economy.actionAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">${sharedIcon('action.economy.main.png')} Action <small>${state.economy.actionAvailable?'Disponible':'Utilisée · ↻'}</small></button>
    <button type="button" class="turn-eco-state ${state.economy.bonusAvailable?'':'is-used'}" data-action="toggle-bonus" ${state.economy.bonusAvailable?'data-rpg-economy-glow="bonus"':''} ${state.economy.bonusAvailable&&(!active||!able)?'disabled':''} aria-label="Action bonus ${state.economy.bonusAvailable?'disponible, toucher pour consommer':'utilisée, toucher pour restaurer'}">${sharedIcon('action.economy.bonus.png')} Bonus <small>${state.economy.bonusAvailable?'Disponible':'Utilisée · ↻'}</small></button>
    <button type="button" class="turn-eco-state turn-reaction ${state.economy.reactionAvailable?'':'is-used'}" data-action="reaction-menu" aria-expanded="false" aria-controls="turn-command-dropdown" ${state.economy.reactionAvailable?'data-rpg-economy-glow="reaction"':''} aria-label="Réaction ${state.economy.reactionAvailable?'disponible':'dépensée'}">${sharedIcon('action.economy.reaction.png')} Réaction <small>${state.economy.reactionAvailable?'Disponible':'Dépensée'}</small></button>
    <button data-combat="move" ${active&&able&&state.economy.movementRemaining?'':'disabled'}>${goldIcon('statistics/speed')} ${state.economy.movementRemaining} m <small>restants</small></button>
+   <span class="turn-received" aria-label="Dégâts reçus ce tour"><b>${state.combat.incomingTurnDamage??0} dégâts</b><small>reçus ce tour</small></span>
    <button class="turn-concentration ${state.concentration?'is-channeling':''}" ${state.concentration?'data-rpg-economy-glow="concentration"':''} data-combat="${state.concentration?'concentration-end':'concentration'}">${sharedIcon('action.concentration.png')} Concentration <small>${escapeHTML(state.concentration?.name??'aucune')}</small></button>
    <button type="button" class="turn-rest" data-action="rest-menu" aria-expanded="false" aria-controls="turn-command-dropdown">${goldIcon('actions/short-rest')} Repos</button>
  </section>`;
